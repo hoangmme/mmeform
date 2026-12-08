@@ -127,6 +127,8 @@ final class MME_Form_Login
             'i18n' => array(
                 'error' => 'Đăng nhập chưa thành công, vui lòng thử lại.',
                 'working' => 'Đang đăng nhập…',
+                'promptTitle' => 'Đăng nhập / Đăng ký bằng Zalo',
+                'promptSubtitle' => 'Xác nhận một chạm trong Zalo, không cần mật khẩu hay mã OTP. Lần đầu xác nhận sẽ tự tạo tài khoản.',
             ),
         ));
         wp_register_style('mme-form-login', MME_FORM_URL . 'assets/login.css', array(), MME_FORM_VERSION);

@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html class="light scroll-smooth" lang="vi">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Cuộc thi Vũ Đài Trí Tuệ - Thái Nguyên</title>
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#fb732f",
+                        navy: "#111960",
+                        background: { light: "#FFFFFF", accent: "#F8FAFC", }
+                    },
+                    fontFamily: { sans: ["Nunito", "sans-serif"], display: ["Nunito", "sans-serif"], body: ["Nunito", "sans-serif"], }
+                },
+            },
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+        .text-navy { color: #111960; } .bg-navy { background-color: #111960; }
+        .border-primary { border-color: #fb732f; } .text-primary { color: #fb732f; } .bg-primary { background-color: #fb732f; }
+    }
+    body { font-family: 'Nunito', sans-serif; background-color: #FFFFFF; text-align: left; }
+    .contestant-card img.cover-img { filter: grayscale(0%); transition: transform 0.5s ease; }
+    .contestant-card:hover img.cover-img { transform: scale(1.05); }
+    .grid-subtle { background-image: radial-gradient(circle, #E2E8F0 1px, transparent 1px); background-size: 40px 40px; }
+    .modal-backdrop { backdrop-filter: blur(8px); background-color: rgba(17, 25, 96, 0.4); }
+    .modal-state:checked + .modal-wrapper { display: flex; }
+    
+    /* Lightbox Styles */
+    #lightbox-img { transition: opacity 0.2s ease-in-out; }
+    .nav-btn:hover { background-color: rgba(251, 115, 47, 1); }
+</style>
+</head>
+
+<body class="text-navy font-body antialiased selection:bg-primary selection:text-white overflow-x-hidden">
+
+    <header class="sticky top-0 z-50 w-full backdrop-blur-md bg-white/95 border-b border-slate-100 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between py-2">
+                <div class="flex items-center gap-8">
+                    <div class="flex items-center gap-3">
+                        <img src="https://classup.vn/wp-content/uploads/2026/05/LOGO-CHUNG.webp" alt="Logo ClassUp"
+                            class="h-20 w-auto object-contain" />
+                    </div>
+                </div>
+
+                <nav class="hidden lg:flex items-center gap-8">
+                    <a class="text-sm font-bold text-navy/60 hover:text-primary transition-colors" href="#">Trang
+                        chủ</a>
+                    <a class="text-sm font-bold text-navy/60 hover:text-primary transition-colors"
+                        href="#how-to-join">Hướng dẫn</a>
+                    <a class="text-sm font-bold text-navy/60 hover:text-primary transition-colors"
+                        href="#contestants">Thí sinh</a>
+                    <a class="text-sm font-bold text-navy/60 hover:text-primary transition-colors" href="#prizes">Giải
+                        thưởng</a>
+                </nav>
+
+                <div class="flex items-center" id="auth-area">
+                    <a id="mini-app-btn" href="#contestants"
+                        class="flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-full transition-all text-xs font-bold uppercase tracking-wider hover:scale-105 shadow-lg shadow-primary/20">
+                        <span class="material-symbols-outlined text-[18px]">how_to_vote</span> Bình chọn ngay
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex flex-col w-full text-left">
+        <section
+            class="relative min-h-[600px] flex items-center justify-center overflow-hidden bg-white text-center text-navy">
+            <div class="absolute inset-0 z-0">
+                <img alt="Background" class="w-full h-full object-cover"
+                    src="https://classup.vn/wp-content/uploads/2026/05/Ban-sao-cua-20250312175746_BG-scaled.webp" />
+                <div class="absolute inset-0 bg-white/70"></div>
+            </div>
+            <div class="relative z-10 max-w-5xl mx-auto px-4 space-y-8">
+                <div id="hero-status-badge"
+                    class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20">
+                    <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+                    <span class="text-xs font-bold text-primary uppercase tracking-widest">CỔNG BÌNH CHỌN ĐANG MỞ</span>
+                </div>
+                <h1 class="font-black text-4xl md:text-6xl lg:text-7xl leading-[1.15] text-center uppercase">
+                    Vũ Đài Trí Tuệ <br /> <span class="text-primary text-3xl md:text-5xl lg:text-6xl">High School Battle - Thái Nguyên</span>
+                </h1>
+                <p class="text-lg md:text-xl text-navy/70 font-medium max-w-4xl mx-auto leading-relaxed text-center">
+                    Sân chơi học thuật giúp học sinh THPT thể hiện trí tuệ, bản lĩnh, tiếng Anh và tinh thần đồng đội
+                    qua những thử thách hấp dẫn.
+                </p>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-6 text-white font-bold"
+                    id="hero-cta-area">
+                    <a class="px-10 py-5 bg-primary rounded-full shadow-xl shadow-primary/20 hover:scale-105 transition-all w-full sm:w-auto text-center"
+                        href="#contestants">
+                        BÌNH CHỌN NGAY <span class="material-symbols-outlined align-middle ml-2">how_to_vote</span>
+                    </a>
+                    <a href="#prizes"
+                        class="px-10 py-5 bg-white border-2 border-navy rounded-full text-navy hover:bg-navy hover:text-white transition-all w-full sm:w-auto text-center">Thể
+                        lệ & Giải thưởng</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="bg-white py-12 flex justify-center items-center">
+            <div class="max-w-7xl mx-auto px-4 w-full flex justify-center">
+                <img src="https://classup.vn/wp-content/uploads/2026/05/LOGO-don-vi-VDTT-scaled.webp"
+                    alt="Đơn vị đồng hành" class="max-h-[330px] w-auto object-contain" />
+            </div>
+        </section>
+
+        <section class="py-24 px-4 bg-background-accent grid-subtle text-left text-navy">
+            <div class="max-w-7xl mx-auto">
+                <div class="mb-10 text-center text-navy font-bold">
+                    <h2 class="text-4xl md:text-5xl font-black mb-4 uppercase tracking-tight text-center">
+                        <span class="text-primary block mb-2 text-2xl md:text-3xl tracking-tighter">VŨ ĐÀI TRÍ
+                            TUỆ</span>
+                        HIGHSCHOOL BATTLE <span class="text-primary">THÁI NGUYÊN</span>
+                    </h2>
+                    <div class="h-1.5 w-24 bg-primary mx-auto rounded-full"></div>
+                </div>
+                <div class="max-w-4xl mx-auto space-y-6">
+                    <!-- Compact Timeline Header -->
+                    <div
+                        class="flex flex-col md:flex-row items-center justify-between gap-6 py-5 border border-slate-100 bg-white rounded-3xl px-8 shadow-sm">
+                        <div class="flex items-center gap-4">
+                            <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center shrink-0">
+                                <span class="material-symbols-outlined text-primary font-bold">calendar_month</span>
+                            </div>
+                            <div class="text-left">
+                                <p class="text-navy/40 text-[9px] font-black uppercase tracking-[0.2em] mb-0.5">Thời
+                                     gian bình chọn</p>
+                                <p class="text-xl font-black text-navy tracking-tight">04/11/2026 - 07/11/2027</p>
+                            </div>
+                        </div>
+
+                        <a href="#contestants"
+                            class="px-8 py-3.5 bg-primary text-white rounded-2xl font-black uppercase tracking-widest text-xs shadow-lg shadow-primary/20 hover:scale-105 transition-all flex items-center gap-2">
+                            Bình chọn ngay <span class="material-symbols-outlined text-sm">arrow_forward</span>
+                        </a>
+                    </div>
+
+                    <!-- Video Section with Minimal Frame -->
+                    <div class="relative bg-white p-1.5 rounded-[2rem] shadow-xl shadow-navy/5 border border-slate-100">
+                        <div class="aspect-video w-full rounded-[1.5rem] overflow-hidden shadow-inner bg-slate-900">
+                            <iframe class="w-full h-full" src="https://www.youtube.com/embed/cnWUJGHJkIE"
+                                title="YouTube video player" frameborder="0"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                allowfullscreen></iframe>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Hướng dẫn tham gia -->
+        <section id="how-to-join" class="py-20 bg-white relative overflow-hidden">
+            <div class="max-w-7xl mx-auto px-4 relative z-10">
+                <div class="text-center max-w-3xl mx-auto mb-16">
+                    <h2 class="text-xs font-black tracking-[0.3em] text-primary uppercase mb-4">Quy trình tham gia</h2>
+                    <h3 class="text-4xl md:text-5xl font-black text-navy leading-[1.5]">3 BƯỚC ĐỂ LAN TỎA <br /><span
+                            class="text-primary">SỨC MẠNH TRÍ TUỆ</span></h3>
+                    <p class="mt-6 text-navy/60 font-bold leading-relaxed">Không cần cài đặt ứng dụng! Xác thực nhanh chóng bằng Số điện thoại & Email hoàn toàn miễn phí.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Step 1 -->
+                    <div
+                        class="group p-10 bg-slate-50 rounded-[3rem] border border-slate-100 hover:bg-white hover:shadow-2xl hover:shadow-primary/10 transition-all duration-500 relative">
+                        <div
+                            class="absolute top-8 right-10 text-6xl font-black text-navy/5 group-hover:text-primary/10 transition-colors">
+                            01</div>
+                        <div
+                            class="w-16 h-16 bg-white rounded-2xl flex items-center justify-center shadow-lg mb-8 group-hover:scale-110 transition-transform duration-500">
+                            <span class="material-symbols-outlined text-primary text-3xl font-bold">how_to_vote</span>
+                        </div>
+                        <h4 class="text-xl font-black text-navy mb-4">Chọn Thí Sinh</h4>
+                        <p class="text-navy/50 text-sm font-bold leading-loose">Xem danh sách và chọn thí sinh hoặc đội thi yêu thích của bạn trong bảng bình chọn.</p>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div
+                        class="group p-10 bg-slate-50 rounded-[3rem] border border-slate-100 hover:bg-white hover:shadow-2xl hover:shadow-primary/10 transition-all duration-500 relative">
+                        <div
+                            class="absolute top-8 right-10 text-6xl font-black text-navy/5 group-hover:text-primary/10 transition-colors">
+                            02</div>
+                        <div
+                            class="w-16 h-16 bg-white rounded-2xl flex items-center justify-center shadow-lg mb-8 group-hover:scale-110 transition-transform duration-500">
+                            <span class="material-symbols-outlined text-primary text-3xl font-bold">verified_user</span>
+                        </div>
+                        <h4 class="text-xl font-black text-navy mb-4">Xác Thực Thông Tin</h4>
+                        <p class="text-navy/50 text-sm font-bold leading-loose">Nhập Số điện thoại, Email & Họ tên của bạn. Hệ thống tự động ghi nhớ để bình chọn 1 chạm cho các lần tiếp theo.</p>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div
+                        class="group p-10 bg-slate-50 rounded-[3rem] border border-slate-100 hover:bg-white hover:shadow-2xl hover:shadow-primary/10 transition-all duration-500 relative">
+                        <div
+                            class="absolute top-8 right-10 text-6xl font-black text-navy/5 group-hover:text-primary/10 transition-colors">
+                            03</div>
+                        <div
+                            class="w-16 h-16 bg-white rounded-2xl flex items-center justify-center shadow-lg mb-8 group-hover:scale-110 transition-transform duration-500">
+                            <span class="material-symbols-outlined text-primary text-3xl font-bold">stars</span>
+                        </div>
+                        <h4 class="text-xl font-black text-navy mb-4">Bình Chọn & Dự Đoán</h4>
+                        <p class="text-navy/50 text-sm font-bold leading-loose">Bình chọn ngay lập tức và tham gia dự đoán tổng số lượt vote để nhận những phần quà giá trị.</p>
+                    </div>
+                </div>
+            </div>
+            <!-- Background Decoration -->
+            <div
+                class="absolute top-1/2 left-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2">
+            </div>
+        </section>
+
+        <section class="py-24 px-4 bg-white text-left text-navy" id="prizes">
+            <div class="max-w-7xl mx-auto">
+                <div class="text-center mb-16 font-bold">
+                    <h2 class="text-4xl md:text-5xl font-black mb-4 uppercase tracking-tight text-center">Cơ Cấu <span
+                            class="text-primary">Giải Thưởng</span></h2>
+                    <div class="h-1.5 w-24 bg-primary mx-auto rounded-full"></div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch mb-20 max-w-5xl mx-auto">
+                    <!-- Main Prize Card -->
+                    <div
+                        class="bg-navy rounded-[3rem] flex flex-col relative shadow-2xl border-2 border-primary text-white text-left overflow-hidden group">
+                        <div
+                            class="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full -mr-32 -mt-32 blur-3xl group-hover:bg-primary/20 transition-colors">
+                        </div>
+                        <div class="p-10 flex flex-col h-full relative z-10">
+                            <div class="flex justify-between items-start mb-8">
+                                <div class="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center">
+                                    <span
+                                        class="material-symbols-outlined text-primary text-3xl font-bold">military_tech</span>
+                                </div>
+                                <span class="text-[10px] font-black tracking-[0.2em] text-primary uppercase pt-2">Dành
+                                    cho Đội thi</span>
+                            </div>
+                            <h4 class="text-3xl font-black text-white mb-4 leading-tight">GIẢI ĐỘI THI ĐƯỢC <br />YÊU
+                                THÍCH NHẤT</h4>
+                            <p class="text-white/50 font-bold text-xs uppercase tracking-widest mb-8">Vũ Đài Trí Tuệ
+                                2026</p>
+
+                            <div class="space-y-6 mb-10 flex-grow">
+                                <div class="flex items-center gap-4 group">
+                                    <div
+                                        class="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center group-hover:bg-primary/10 transition-colors shrink-0">
+                                        <span class="material-symbols-outlined text-primary text-xl">school</span>
+                                    </div>
+                                    <p class="font-bold text-white leading-tight">Học bổng lên tới 30 triệu đồng</p>
+                                </div>
+                                <div class="flex items-center gap-4 group">
+                                    <div
+                                        class="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center group-hover:bg-primary/10 transition-colors shrink-0">
+                                        <span class="material-symbols-outlined text-primary text-xl">redeem</span>
+                                    </div>
+                                    <p class="font-bold text-white leading-tight">Set quà trị giá 2 triệu đồng</p>
+                                </div>
+                                <div class="flex items-center gap-4 group">
+                                    <div
+                                        class="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center group-hover:bg-primary/10 transition-colors shrink-0">
+                                        <span class="material-symbols-outlined text-primary text-xl">payments</span>
+                                    </div>
+                                    <p class="font-bold text-white leading-tight">800.000 VNĐ tiền mặt</p>
+                                </div>
+                            </div>
+
+                            <a href="#contestants" id="prize-vote-btn"
+                                class="w-full py-4 bg-primary text-white rounded-2xl font-black uppercase tracking-widest text-sm shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center">BÌNH
+                                CHỌN NGAY</a>
+                        </div>
+                    </div>
+
+                    <!-- Prediction Card -->
+                    <div
+                        class="bg-white border border-slate-100 rounded-[3rem] overflow-hidden flex flex-col relative text-left shadow-xl hover:shadow-2xl transition-all duration-500 border-dashed border-slate-300">
+                        <div class="p-10 flex flex-col h-full relative z-10">
+                            <div class="flex justify-between items-start mb-8 text-left">
+                                <div class="w-16 h-16 bg-navy/5 rounded-2xl flex items-center justify-center">
+                                    <span class="material-symbols-outlined text-navy text-3xl font-bold">stars</span>
+                                </div>
+                                <span class="text-[10px] font-black tracking-[0.2em] text-primary uppercase pt-2">Dành
+                                    cho Khán giả</span>
+                            </div>
+                            <h4 class="text-3xl font-black text-navy mb-4 leading-tight">DỰ ĐOÁN <br />KẾT QUẢ</h4>
+                            <p class="text-navy/50 font-bold text-xs uppercase tracking-widest mb-8">Dự đoán thí sinh
+                                giải Nhất và tổng lượt vote chính xác nhất.</p>
+
+                            <div class="space-y-6 mb-10 flex-grow">
+                                <div class="flex items-center gap-4 group">
+                                    <div
+                                        class="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center group-hover:bg-navy/10 transition-colors shrink-0">
+                                        <span
+                                            class="material-symbols-outlined text-primary text-xl">workspace_premium</span>
+                                    </div>
+                                    <p class="font-bold text-navy leading-tight">Học bổng 60% khoá lẻ</p>
+                                </div>
+                                <div class="flex items-center gap-4 group">
+                                    <div
+                                        class="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center group-hover:bg-navy/10 transition-colors shrink-0">
+                                        <span
+                                            class="material-symbols-outlined text-primary text-xl">card_giftcard</span>
+                                    </div>
+                                    <p class="font-bold text-navy leading-tight">1 set quà thương hiệu</p>
+                                </div>
+                                <div class="flex items-center gap-4 group">
+                                    <div
+                                        class="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center group-hover:bg-navy/10 transition-colors shrink-0">
+                                        <span class="material-symbols-outlined text-primary text-xl">payments</span>
+                                    </div>
+                                    <p class="font-bold text-navy leading-tight">300.000đ tiền mặt</p>
+                                </div>
+                            </div>
+
+                            <a href="#contestants" id="prize-predict-btn"
+                                class="w-full py-4 bg-navy text-white rounded-2xl font-black uppercase tracking-widest text-sm shadow-xl shadow-navy/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center">DỰ
+                                ĐOÁN NGAY</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hidden pt-8 border-t border-slate-100 text-left" id="results-section">
+                    <div class="flex justify-between items-center mb-10 text-left text-navy font-bold">
+                        <h2 class="text-3xl font-black uppercase tracking-tight flex items-center gap-3">
+                            <span
+                                class="material-symbols-outlined text-primary text-4xl font-bold">workspace_premium</span>
+                            Bảng Vàng Vinh Danh
+                        </h2>
+                    </div>
+                    <div class="space-y-16 text-left">
+                        <div class="space-y-8 text-left text-navy">
+                            <h3
+                                class="text-xl font-black uppercase tracking-tight border-l-4 border-primary pl-4 text-left text-navy">
+                                Thí sinh dẫn đầu</h3>
+                            <div id="honor-roll-contestants" class="text-left">
+                                <div class="animate-pulse flex space-x-4 text-left">
+                                    <div class="rounded-[2.5rem] bg-slate-200 h-64 w-full text-left"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="space-y-8 text-left text-navy">
+                            <h3
+                                class="text-xl font-black uppercase tracking-tight border-l-4 border-navy pl-4 text-left">
+                                Dự đoán xuất sắc nhất</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-left" id="honor-roll-predictors">
+                                <div class="animate-pulse h-24 bg-slate-200 rounded-2xl w-full text-left text-navy">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="py-12 bg-background-accent grid-subtle text-left text-navy" id="contestants">
+            <div class="max-w-7xl mx-auto w-full text-left">
+                <div class="flex flex-col md:flex-row justify-between items-end mb-8 gap-8 pb-8 border-b border-slate-200 text-left text-navy px-4">
+                    <div class="text-left">
+                        <h2 class="text-4xl md:text-5xl font-black mb-4 uppercase tracking-tight text-left">Thí Sinh <span class="text-primary">Nổi Bật</span></h2>
+                        <p class="text-navy/60 font-semibold text-lg text-left">Hệ thống bình chọn chính thức - Nhanh chóng, Minh bạch & Miễn phí</p>
+                    </div>
+                </div>
+                <iframe id="vote-iframe" src="embed.html?city=Th%C3%A1i+Nguy%C3%AAn&event_id=thai-nguyen" class="w-full border-none bg-transparent" scrolling="no"></iframe>
+            </div>
+        </section>
+
+        <section class="bg-white py-24 flex justify-center items-center border-t border-slate-100">
+            <div class="max-w-7xl mx-auto px-4 w-full flex flex-col items-center gap-10">
+                <h3 class="text-xs font-black tracking-[0.3em] text-primary uppercase">Đơn vị đồng hành</h3>
+                <img src="https://classup.vn/wp-content/uploads/2026/05/LOGO-don-vi-VDTT-scaled.webp"
+                    alt="Đơn vị đồng hành" class="max-h-[300px] md:max-h-[400px] w-auto object-contain" />
+            </div>
+        </section>
+
+        <footer class="bg-navy py-16 text-white border-t border-white/5">
+            <div class="max-w-7xl mx-auto px-4">
+                <div class="flex flex-col lg:flex-row justify-between items-center gap-12">
+                    <div class="flex flex-col items-center lg:items-start gap-6">
+                        <div class="flex items-center gap-8 mb-2">
+                            <div class="flex items-center gap-3">
+                                <img src="https://classup.vn/wp-content/uploads/2026/03/Secondary-Logo-2-1@4x-scaled.png"
+                                    alt="Logo ClassUp" class="h-8 w-auto object-contain brightness-0 invert" />
+                            </div>
+                        </div>
+                        <p
+                            class="text-white/40 text-[10px] font-bold uppercase tracking-widest text-center lg:text-left leading-loose">
+                            © 2026 MMe Digital - Make Me Efficient <br />
+                            VŨ ĐÀI TRÍ TUỆ - HIGH SCHOOL BATTLE 2026
+                        </p>
+                    </div>
+                    <div class="flex flex-col items-center lg:items-end gap-4">
+                        <a href="https://www.facebook.com/vudaitritue.highschoolbattle" target="_blank"
+                            class="flex items-center gap-4 group bg-white/5 hover:bg-white/10 px-8 py-5 rounded-[2rem] transition-all border border-white/10">
+                            <span
+                                class="material-symbols-outlined text-primary group-hover:scale-110 transition-transform text-3xl">thumb_up</span>
+                            <div class="flex flex-col">
+                                <span class="text-[10px] text-white/40 font-black uppercase tracking-widest">Theo dõi
+                                    ngay</span>
+                                <span class="text-sm font-bold tracking-wide">Facebook Vũ Đài Trí Tuệ</span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <!-- Parent Fullscreen Lightbox (Tối ưu 100% hiển thị hình ảnh chuẩn Viewport) -->
+    <div id="parent-lightbox"
+        class="fixed inset-0 z-[9999] hidden bg-black/95 backdrop-blur-md transition-opacity duration-300 opacity-0 flex flex-col items-center justify-center p-3 sm:p-6 md:p-10 select-none">
+        
+        <!-- Top Action Bar (Close & Counter) -->
+        <div class="absolute top-4 inset-x-4 md:top-6 md:inset-x-8 flex items-center justify-between z-[10001] pointer-events-none">
+            <div id="parent-lightbox-counter" class="text-white/90 font-black tracking-widest text-xs bg-white/10 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10 shadow-lg uppercase pointer-events-auto">
+                1 / 1
+            </div>
+            <button onclick="closeParentLightbox()"
+                class="w-11 h-11 md:w-12 md:h-12 bg-white/10 hover:bg-white/25 active:scale-95 text-white rounded-full flex items-center justify-center backdrop-blur-md border border-white/20 transition-all pointer-events-auto ml-auto cursor-pointer shadow-lg"
+                title="Đóng">
+                <span class="material-symbols-outlined text-2xl md:text-3xl">close</span>
+            </button>
+        </div>
+
+        <!-- Main Image Container -->
+        <div class="relative w-full h-full flex items-center justify-center max-w-6xl mx-auto my-auto py-10" onclick="onLightboxBackdropClick(event)">
+            <img id="parent-lightbox-img" src="" alt="Contestant Preview"
+                class="max-w-full max-h-[82vh] md:max-h-[86vh] object-contain rounded-2xl shadow-2xl transition-all duration-300 transform scale-95" />
+            
+            <iframe id="parent-lightbox-video" class="hidden w-full max-w-4xl aspect-video rounded-2xl shadow-2xl"
+                frameborder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen></iframe>
+        </div>
+
+        <!-- Navigation Buttons (Chỉ hiển thị khi có nhiều hơn 1 ảnh) -->
+        <button id="parent-lightbox-prev" onclick="changeParentLightboxImage(-1)"
+            class="hidden absolute left-3 md:left-6 top-1/2 -translate-y-1/2 w-11 h-11 md:w-14 md:h-14 items-center justify-center text-white z-[10001] bg-white/10 hover:bg-white/25 active:scale-90 backdrop-blur-md rounded-full border border-white/20 transition-all cursor-pointer shadow-lg">
+            <span class="material-symbols-outlined text-2xl md:text-3xl">chevron_left</span>
+        </button>
+
+        <button id="parent-lightbox-next" onclick="changeParentLightboxImage(1)"
+            class="hidden absolute right-3 md:right-6 top-1/2 -translate-y-1/2 w-11 h-11 md:w-14 md:h-14 items-center justify-center text-white z-[10001] bg-white/10 hover:bg-white/25 active:scale-90 backdrop-blur-md rounded-full border border-white/20 transition-all cursor-pointer shadow-lg">
+            <span class="material-symbols-outlined text-2xl md:text-3xl">chevron_right</span>
+        </button>
+
+        <!-- Bottom Thumbnails (Chỉ hiển thị khi có nhiều hơn 1 ảnh) -->
+        <div id="parent-lightbox-thumbs-wrapper" class="hidden absolute bottom-4 inset-x-0 justify-center z-[10001] px-4 pointer-events-none">
+            <div id="parent-lightbox-thumbs" class="flex gap-2.5 px-4 py-2 bg-black/40 backdrop-blur-md rounded-2xl border border-white/10 max-w-[92vw] overflow-x-auto no-scrollbar pointer-events-auto">
+                <!-- Thumbs injected -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="parent-toast"
+        class="fixed top-6 left-1/2 -translate-x-1/2 z-[10005] transform -translate-y-20 opacity-0 transition-all duration-500 pointer-events-none">
+        <div class="px-6 py-3 rounded-2xl shadow-2xl font-bold border flex items-center gap-3 text-sm bg-navy text-white border-white/10">
+            <span class="material-symbols-outlined text-primary" id="parent-toast-icon">info</span>
+            <span id="parent-toast-msg">Thông báo</span>
+        </div>
+    </div>
+
+    <!-- Parent Vote & Predict Modal (Căn giữa 100% màn hình, không lỗi iframe) -->
+    <div id="parent-vote-modal" onclick="if(event.target.id==='parent-vote-modal') closeParentVoteModal();"
+        class="fixed inset-0 z-[10000] hidden bg-black/80 backdrop-blur-md transition-opacity duration-300 opacity-0 flex items-center justify-center p-4">
+        
+        <div id="parent-vote-card"
+            class="bg-white rounded-[2.5rem] w-full max-w-md p-6 sm:p-8 shadow-2xl relative transform scale-95 transition-all duration-300 border border-slate-100 text-center space-y-5">
+            <!-- Close Button -->
+            <button onclick="closeParentVoteModal()"
+                class="absolute top-6 right-6 text-slate-400 hover:text-navy transition-colors">
+                <span class="material-symbols-outlined text-3xl">close</span>
+            </button>
+
+            <!-- Modal Header -->
+            <div class="space-y-1 pt-2 text-center">
+                <p class="text-xs font-black tracking-widest text-primary uppercase" id="parent-vote-action-type">BÌNH CHỌN THÍ SINH</p>
+                <h3 class="text-2xl font-black text-navy leading-snug" id="parent-vote-title">TÊN THÍ SINH</h3>
+                <div class="inline-block bg-slate-50 border border-slate-200 px-3 py-1 rounded-md mt-1">
+                    <p class="text-xs font-black text-navy/70" id="parent-vote-sbd">SBD: ZZ1</p>
+                </div>
+            </div>
+
+            <!-- Predict Input (Only visible when action is predict) -->
+            <div id="parent-predict-field" class="hidden text-left space-y-1.5 pt-1">
+                <label class="text-xs font-black text-navy/70 uppercase tracking-wider block">Số lượt vote dự đoán</label>
+                <input type="number" id="parent-predict-votes-input" min="1" placeholder="Ví dụ: 1500"
+                    class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-primary font-bold text-sm text-navy" />
+            </div>
+
+            <!-- Logged-in State (Fast Vote) -->
+            <div id="parent-logged-user-box" class="hidden bg-primary/5 border border-primary/20 rounded-2xl p-4 text-left space-y-2">
+                <div class="flex items-center gap-3">
+                    <img id="parent-logged-user-avatar" src="" class="w-10 h-10 rounded-full border border-primary/20 object-cover" />
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-black text-navy truncate" id="parent-logged-user-name">Tên người dùng</p>
+                        <p class="text-[11px] text-slate-500 truncate" id="parent-logged-user-email">email@gmail.com</p>
+                    </div>
+                    <button onclick="logoutParentUser()" class="text-[11px] font-bold text-red-500 hover:underline shrink-0">Đổi</button>
+                </div>
+            </div>
+
+            <!-- Auth Options (When not logged in) -->
+            <div id="parent-auth-options-box" class="space-y-3 text-left">
+                <div>
+                    <label class="text-[11px] font-black text-navy/70 uppercase tracking-wider block mb-1.5">Họ và tên của bạn *</label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg">person</span>
+                        <input type="text" id="parent-vote-name-input" placeholder="ví dụ: Nguyễn Văn A"
+                            class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-primary font-bold text-sm text-navy" />
+                    </div>
+                </div>
+                <div>
+                    <label class="text-[11px] font-black text-navy/70 uppercase tracking-wider block mb-1.5">Số điện thoại của bạn *</label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg">phone_android</span>
+                        <input type="tel" id="parent-vote-phone-input" placeholder="ví dụ: 0912345678"
+                            class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-primary font-bold text-sm text-navy" />
+                    </div>
+                </div>
+                <div>
+                    <label class="text-[11px] font-black text-navy/70 uppercase tracking-wider block mb-1.5">Địa chỉ Email của bạn *</label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg">mail</span>
+                        <input type="email" id="parent-vote-email-input" placeholder="ví dụ: ban@gmail.com"
+                            class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-primary font-bold text-sm text-navy" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="pt-2">
+                <button id="parent-btn-submit-vote" onclick="handleParentVoteSubmit()"
+                    class="w-full py-4 bg-primary text-white font-black text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all uppercase cursor-pointer">
+                    <span class="material-symbols-outlined text-lg">check_circle</span>
+                    <span id="parent-btn-submit-text">XÁC NHẬN BÌNH CHỌN</span>
+                </button>
+            </div>
+            <p class="text-[11px] font-semibold text-slate-400">Mỗi tài khoản chỉ được bình chọn 1 lần cho thí sinh này.</p>
+        </div>
+    </div>
+
+    <!-- Parent Success Modal -->
+    <div id="parent-success-modal" onclick="if(event.target.id==='parent-success-modal') closeParentSuccessModal();"
+        class="fixed inset-0 z-[10000] hidden bg-black/80 backdrop-blur-md transition-opacity duration-300 opacity-0 flex items-center justify-center p-4">
+        
+        <div id="parent-success-card"
+            class="bg-white rounded-[2.5rem] w-full max-w-md p-8 shadow-2xl relative transform scale-95 transition-all duration-300 border border-slate-100 text-center space-y-6">
+            <!-- Celebratory Icon -->
+            <div class="w-20 h-20 mx-auto bg-emerald-50 rounded-full flex items-center justify-center border border-emerald-200 animate-bounce">
+                <span class="material-symbols-outlined text-emerald-500 text-5xl font-black">check_circle</span>
+            </div>
+
+            <!-- Header -->
+            <div class="space-y-2">
+                <h3 class="text-2xl font-black text-navy leading-snug">BÌNH CHỌN THÀNH CÔNG!</h3>
+                <p class="text-sm font-semibold text-slate-500 leading-relaxed">
+                    Cảm ơn bạn đã tiếp thêm sức mạnh cho đội thi tại Vũ Đài Trí Tuệ.
+                </p>
+            </div>
+
+            <!-- Contestant Mini Card -->
+            <div class="bg-slate-50 border border-slate-100 rounded-2xl p-4 text-center">
+                <p class="font-black text-lg text-navy uppercase" id="parent-success-contestant-name">TÊN THÍ SINH</p>
+                <p class="text-xs font-bold text-primary tracking-widest uppercase mt-0.5" id="parent-success-contestant-sbd">SBD: 01</p>
+            </div>
+
+            <!-- Action Button -->
+            <button onclick="closeParentSuccessModal()"
+                class="w-full py-4 bg-navy hover:bg-navy/90 text-white font-black text-xs rounded-2xl transition-all shadow-lg shadow-navy/20 uppercase tracking-widest cursor-pointer">
+                TUYỆT VỜI / ĐÓNG
+            </button>
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener('message', function(e) {
+            if (!e.data) return;
+            if (e.data.type === 'resize') {
+                const iframe = document.getElementById('vote-iframe');
+                if (iframe) iframe.style.height = e.data.height + 'px';
+            }
+            if (e.data.type === 'open_lightbox') {
+                openParentLightbox(e.data.images, e.data.index || 0);
+            }
+            if (e.data.type === 'open_vote_modal') {
+                openParentVoteModal(e.data.name, e.data.sbd, e.data.action || 'vote');
+            }
+            if (e.data.type === 'scroll_to_card') {
+                const iframe = document.getElementById('vote-iframe');
+                if (iframe) {
+                    const iframeTop = iframe.getBoundingClientRect().top + window.scrollY;
+                    const targetScroll = iframeTop + (e.data.offsetY || 0) - (window.innerHeight / 4);
+                    window.scrollTo({ top: Math.max(0, targetScroll), behavior: 'smooth' });
+                }
+            }
+            if (e.data.type === 'event_status') {
+                const isClosed = e.data.isClosed;
+                
+                // Update Hero Badge
+                const heroBadge = document.getElementById('hero-status-badge');
+                if (heroBadge) {
+                    if (isClosed) {
+                        heroBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span><span class="text-xs font-bold text-slate-500 uppercase tracking-widest">CỔNG BÌNH CHỌN ĐÃ ĐÓNG</span>`;
+                        heroBadge.className = "inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-100 border border-slate-200";
+                    } else {
+                        heroBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span><span class="text-xs font-bold text-primary uppercase tracking-widest">CỔNG BÌNH CHỌN ĐANG MỞ</span>`;
+                        heroBadge.className = "inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20";
+                    }
+                }
+                
+                // Update Hero CTA
+                const heroCta = document.querySelector('#hero-cta-area a:first-child');
+                if (heroCta) {
+                    if (isClosed) {
+                        heroCta.href = "#results-section";
+                        heroCta.innerHTML = `XEM KẾT QUẢ <span class="material-symbols-outlined align-middle ml-2">emoji_events</span>`;
+                    } else {
+                        heroCta.href = "#contestants";
+                        heroCta.innerHTML = `BÌNH CHỌN NGAY <span class="material-symbols-outlined align-middle ml-2">how_to_vote</span>`;
+                    }
+                }
+
+                // Update Prizes CTA Buttons
+                const pVoteBtn = document.getElementById('prize-vote-btn');
+                const pPredictBtn = document.getElementById('prize-predict-btn');
+                if (isClosed) {
+                    const closedClass = "w-full py-4 bg-slate-100 text-slate-400 rounded-2xl font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 cursor-not-allowed";
+                    if (pVoteBtn) {
+                        pVoteBtn.removeAttribute('href');
+                        pVoteBtn.removeAttribute('target');
+                        pVoteBtn.innerHTML = 'ĐÃ ĐÓNG BÌNH CHỌN';
+                        pVoteBtn.className = closedClass;
+                        pVoteBtn.onclick = (event) => { event.preventDefault(); alert('Chương trình bình chọn đã kết thúc!'); };
+                    }
+                    if (pPredictBtn) {
+                        pPredictBtn.removeAttribute('href');
+                        pPredictBtn.removeAttribute('target');
+                        pPredictBtn.innerHTML = 'ĐÃ ĐÓNG DỰ ĐOÁN';
+                        pPredictBtn.className = closedClass;
+                        pPredictBtn.onclick = (event) => { event.preventDefault(); alert('Chương trình dự đoán đã kết thúc!'); };
+                    }
+                }
+
+                // Display Results/Winners Section if closed
+                const resultsSec = document.getElementById('results-section');
+                if (isClosed && resultsSec) {
+                    resultsSec.classList.remove('hidden');
+                    renderWinners(e.data.winners);
+                }
+            }
+        });
+
+        function escapeHtml(unsafe) {
+            if (!unsafe) return "";
+            return unsafe.toString().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        }
+
+        function sanitizeAttr(val) {
+            if (!val) return "";
+            return val.toString().replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        }
+
+        function safeImage(url) {
+            if (!url || typeof url !== 'string') return '';
+            if (!/^https?:\/\//i.test(url)) return '';
+            return sanitizeAttr(url);
+        }
+
+        function renderWinners(winners) {
+            if (!winners) return;
+            const cContainer = document.getElementById('honor-roll-contestants');
+            const pContainer = document.getElementById('honor-roll-predictors');
+
+            if (winners.topContestants && winners.topContestants.length > 0 && cContainer) {
+                let html = '<div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8 text-left text-white">';
+                winners.topContestants.slice(0, 2).forEach((c, index) => {
+                    const isFirst = index === 0;
+                    const badgeColor = isFirst ? 'bg-primary' : 'bg-slate-500';
+                    const badgeText = isFirst ? 'Giải Nhất' : 'Giải Nhì';
+
+                    const rawImgStr = c.image || c.img || '';
+                    const imgArray = rawImgStr.split(',').map(u => safeImage(u.trim())).filter(u => u !== '');
+                    const firstImg = imgArray.length > 0 ? imgArray[0] : '';
+
+                    html += `
+                <div class="relative group rounded-[2.5rem] overflow-hidden border-4 border-slate-100 shadow-2xl transition-all duration-500 hover:-translate-y-2 text-left">
+                    <div class="aspect-[4/3] relative text-left"><img class="w-full h-full object-cover" src="${firstImg}"/><div class="absolute inset-0 bg-gradient-to-t from-navy via-navy/40 to-transparent opacity-90"></div></div>
+                    <div class="absolute top-6 left-6 z-10 flex items-center gap-2 ${badgeColor} px-4 py-2 rounded-full shadow-lg border border-white/20 font-bold uppercase text-xs">${badgeText}</div>
+                    <div class="absolute top-6 right-6 z-10 bg-black/50 px-4 py-1.5 rounded-full text-[10px] font-black uppercase">${escapeHtml(c.sbd)}</div>
+                    <div class="absolute bottom-8 left-8 right-8 text-left"><h4 class="text-3xl font-black mb-2 text-left text-white">${escapeHtml(c.teamName || c.name)}</h4><div class="flex items-center justify-between border-t border-white/20 pt-3 mt-3 text-white"><p class="text-sm font-bold opacity-80 text-white/80">Lớp ${escapeHtml(c.class)}</p><p class="text-primary font-black text-2xl text-primary">${Number(c.votes).toLocaleString()} <span class="text-[9px] uppercase block text-right">Votes</span></p></div></div>
+                </div>`;
+                });
+                html += '</div>';
+
+                if (winners.topContestants.length > 2) {
+                    html += '<div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-left text-white">';
+                    winners.topContestants.slice(2, 5).forEach((c) => {
+                        const badgeColor = 'bg-orange-500';
+                        const badgeText = 'Giải Ba';
+
+                        const rawImgStr = c.image || c.img || '';
+                        const imgArray = rawImgStr.split(',').map(u => safeImage(u.trim())).filter(u => u !== '');
+                        const firstImg = imgArray.length > 0 ? imgArray[0] : '';
+
+                        html += `
+                    <div class="relative group rounded-3xl overflow-hidden border-2 border-slate-100 shadow-xl transition-all duration-500 hover:-translate-y-2 text-left">
+                        <div class="aspect-[4/3] relative text-left"><img class="w-full h-full object-cover" src="${firstImg}"/><div class="absolute inset-0 bg-gradient-to-t from-navy via-navy/40 to-transparent opacity-90"></div></div>
+                        <div class="absolute top-4 left-4 z-10 flex items-center gap-2 ${badgeColor} px-3 py-1.5 rounded-full shadow-lg border border-white/20 font-bold uppercase text-[10px]">${badgeText}</div>
+                        <div class="absolute top-4 right-4 z-10 bg-black/50 px-3 py-1 rounded-full text-[9px] font-black uppercase">${escapeHtml(c.sbd)}</div>
+                        <div class="absolute bottom-6 left-6 right-6 text-left"><h4 class="text-xl font-black mb-1 text-left text-white">${escapeHtml(c.teamName || c.name)}</h4><div class="flex items-center justify-between border-t border-white/20 pt-2 mt-2 text-white"><p class="text-xs font-bold opacity-80 text-white/80">Lớp ${escapeHtml(c.class)}</p><p class="text-primary font-black text-lg text-primary">${Number(c.votes).toLocaleString()} <span class="text-[8px] uppercase block text-right">Votes</span></p></div></div>
+                    </div>`;
+                    });
+                    html += '</div>';
+                }
+                cContainer.innerHTML = html;
+            }
+
+            if (winners.topPredictors && winners.topPredictors.length > 0 && pContainer) {
+                pContainer.innerHTML = winners.topPredictors.map((p, i) => {
+                    const rankStyle = i === 0 ? 'bg-primary/10 text-primary' : 'bg-navy/5 text-navy';
+                    return `<div class="flex items-center gap-5 p-5 bg-white rounded-3xl border border-slate-100 shadow-sm hover:translate-y-[-2px] transition-transform text-left text-navy"><div class="w-14 h-14 ${rankStyle} rounded-xl flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-3xl font-bold">${i === 0 ? 'emoji_events' : 'celebration'}</span></div><div class="text-left text-navy"><p class="text-[10px] font-black uppercase tracking-widest text-navy/40">Dự đoán ${i + 1}</p><p class="text-xl font-black leading-none my-1 text-navy">${escapeHtml(p.phone)}</p><p class="text-xs text-slate-500 font-bold mt-2 text-navy/60">Đoán: <span class="text-primary">${p.predictedVotes}</span> • Lệch: <span class="text-red-500">±${p.diff}</span></p></div></div>`;
+                }).join('');
+            }
+        }
+
+        // --- PARENT LIGHTBOX LOGIC ---
+        let parentLightboxImages = [];
+        let parentLightboxIndex = 0;
+
+        function openParentLightbox(images, index = 0) {
+            if (!images || images.length === 0) return;
+            parentLightboxImages = images;
+            parentLightboxIndex = Math.max(0, Math.min(index, images.length - 1));
+            updateParentLightboxUI();
+
+            const lb = document.getElementById('parent-lightbox');
+            const img = document.getElementById('parent-lightbox-img');
+            lb.classList.remove('hidden');
+            void lb.offsetWidth;
+            lb.classList.remove('opacity-0');
+            img.classList.remove('scale-95');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeParentLightbox() {
+            const lb = document.getElementById('parent-lightbox');
+            const img = document.getElementById('parent-lightbox-img');
+            lb.classList.add('opacity-0');
+            img.classList.add('scale-95');
+            setTimeout(() => {
+                lb.classList.add('hidden');
+                const v = document.getElementById('parent-lightbox-video');
+                if (v) v.src = "";
+                document.body.style.overflow = '';
+            }, 300);
+        }
+
+        function onLightboxBackdropClick(e) {
+            if (e.target.id === 'parent-lightbox-img' || e.target.id === 'parent-lightbox-video') return;
+            closeParentLightbox();
+        }
+
+        function changeParentLightboxImage(dir) {
+            if (parentLightboxImages.length <= 1) return;
+            parentLightboxIndex += dir;
+            if (parentLightboxIndex >= parentLightboxImages.length) parentLightboxIndex = 0;
+            if (parentLightboxIndex < 0) parentLightboxIndex = parentLightboxImages.length - 1;
+            updateParentLightboxUI();
+        }
+
+        function setParentLightboxIndex(idx) {
+            parentLightboxIndex = idx;
+            updateParentLightboxUI();
+        }
+
+        function updateParentLightboxUI() {
+            const img = document.getElementById('parent-lightbox-img');
+            const video = document.getElementById('parent-lightbox-video');
+            const counter = document.getElementById('parent-lightbox-counter');
+            const prevBtn = document.getElementById('parent-lightbox-prev');
+            const nextBtn = document.getElementById('parent-lightbox-next');
+            const thumbsWrapper = document.getElementById('parent-lightbox-thumbs-wrapper');
+            const thumbs = document.getElementById('parent-lightbox-thumbs');
+
+            const currentUrl = parentLightboxImages[parentLightboxIndex];
+            const isVideo = currentUrl.includes('youtube.com') || currentUrl.includes('youtu.be');
+
+            img.classList.add('opacity-0');
+            video.classList.add('hidden');
+
+            setTimeout(() => {
+                if (isVideo) {
+                    let videoId = "";
+                    if (currentUrl.includes('v=')) videoId = currentUrl.split('v=')[1].split('&')[0];
+                    else if (currentUrl.includes('be/')) videoId = currentUrl.split('be/')[1];
+                    video.src = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+                    video.classList.remove('hidden');
+                    img.classList.add('hidden');
+                } else {
+                    img.src = currentUrl;
+                    img.classList.remove('hidden');
+                    img.classList.remove('opacity-0');
+                    video.src = "";
+                }
+            }, 100);
+
+            if (parentLightboxImages.length > 1) {
+                counter.innerText = `${parentLightboxIndex + 1} / ${parentLightboxImages.length}`;
+                counter.classList.remove('hidden');
+                prevBtn.classList.remove('hidden');
+                prevBtn.classList.add('flex');
+                nextBtn.classList.remove('hidden');
+                nextBtn.classList.add('flex');
+                thumbsWrapper.classList.remove('hidden');
+                thumbsWrapper.classList.add('flex');
+
+                thumbs.innerHTML = parentLightboxImages.map((src, idx) => `
+                    <div onclick="setParentLightboxIndex(${idx})"
+                        class="w-14 h-14 rounded-xl overflow-hidden cursor-pointer border-2 transition-all shrink-0 ${idx === parentLightboxIndex ? 'border-primary scale-105 shadow-lg shadow-primary/30' : 'border-transparent opacity-40 hover:opacity-100'}">
+                        <img src="${src}" class="w-full h-full object-cover" />
+                    </div>
+                `).join('');
+            } else {
+                counter.classList.add('hidden');
+                prevBtn.classList.add('hidden');
+                prevBtn.classList.remove('flex');
+                nextBtn.classList.add('hidden');
+                nextBtn.classList.remove('flex');
+                thumbsWrapper.classList.add('hidden');
+                thumbsWrapper.classList.remove('flex');
+            }
+        }
+
+        // --- PARENT VOTE & TOAST LOGIC ---
+        const GAS_URL = 'https://script.google.com/macros/s/AKfycbwn6Z6yysKSOLlazD3jJaI0HCq9_qGwUd8A1VNznwqwFAOnMd0YYJ0BsnK7e8FA3WaWOw/exec';
+        const EVENT_ID = 'thai-nguyen';
+
+        let currentVoteTarget = { name: '', sbd: '', action: 'vote' };
+
+        function showParentToast(msg, type = "info") {
+            const toast = document.getElementById('parent-toast');
+            const msgEl = document.getElementById('parent-toast-msg');
+            const iconEl = document.getElementById('parent-toast-icon');
+            if (!toast || !msgEl) return;
+            msgEl.innerText = msg;
+            iconEl.innerText = type === "error" ? "error" : (type === "success" ? "check_circle" : "info");
+            toast.classList.remove('-translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            setTimeout(() => {
+                toast.classList.add('-translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 4500);
+        }
+
+        function openParentVoteModal(name, sbd, actionType = 'vote') {
+            currentVoteTarget = { name, sbd, action: actionType };
+
+            const modal = document.getElementById('parent-vote-modal');
+            const card = document.getElementById('parent-vote-card');
+
+            document.getElementById('parent-vote-title').innerText = name;
+            document.getElementById('parent-vote-sbd').innerText = `SBD: ${sbd}`;
+
+            const isPredict = actionType === 'predict';
+            document.getElementById('parent-vote-action-type').innerText = isPredict ? 'DỰ ĐOÁN KẾT QUẢ' : 'BÌNH CHỌN THÍ SINH';
+            document.getElementById('parent-btn-submit-text').innerText = isPredict ? 'XÁC NHẬN DỰ ĐOÁN' : 'XÁC NHẬN BÌNH CHỌN';
+
+            const pField = document.getElementById('parent-predict-field');
+            if (pField) {
+                if (isPredict) pField.classList.remove('hidden');
+                else pField.classList.add('hidden');
+            }
+
+            renderParentAuthUserState();
+
+            modal.classList.remove('hidden');
+            void modal.offsetWidth;
+            modal.classList.remove('opacity-0');
+            card.classList.remove('scale-95');
+            document.body.style.overflow = 'hidden';
+
+            setTimeout(() => {
+                if (isPredict) {
+                    const pInput = document.getElementById('parent-predict-votes-input');
+                    if (pInput) pInput.focus();
+                } else if (!localStorage.getItem('vote_user_phone')) {
+                    const nInput = document.getElementById('parent-vote-name-input');
+                    if (nInput) nInput.focus();
+                }
+            }, 100);
+        }
+
+        function closeParentVoteModal() {
+            const modal = document.getElementById('parent-vote-modal');
+            const card = document.getElementById('parent-vote-card');
+            modal.classList.add('opacity-0');
+            card.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.body.style.overflow = '';
+            }, 300);
+        }
+
+        function renderParentAuthUserState() {
+            const savedEmail = localStorage.getItem('vote_user_email');
+            const savedPhone = localStorage.getItem('vote_user_phone') || '';
+            const savedName = localStorage.getItem('vote_user_name') || savedEmail;
+            const savedAvatar = localStorage.getItem('vote_user_avatar');
+
+            const loggedBox = document.getElementById('parent-logged-user-box');
+            const authBox = document.getElementById('parent-auth-options-box');
+
+            if (savedEmail && savedPhone) {
+                loggedBox.classList.remove('hidden');
+                authBox.classList.add('hidden');
+                document.getElementById('parent-logged-user-name').innerText = savedName;
+                document.getElementById('parent-logged-user-email').innerText = `${savedPhone} • ${savedEmail}`;
+                const avatarEl = document.getElementById('parent-logged-user-avatar');
+                if (avatarEl) {
+                    avatarEl.src = savedAvatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(savedName)}&background=111960&color=fff`;
+                }
+            } else {
+                loggedBox.classList.add('hidden');
+                authBox.classList.remove('hidden');
+            }
+        }
+
+        function logoutParentUser() {
+            localStorage.removeItem('vote_user_email');
+            localStorage.removeItem('vote_user_phone');
+            localStorage.removeItem('vote_user_name');
+            localStorage.removeItem('vote_user_avatar');
+            renderParentAuthUserState();
+            setTimeout(() => {
+                const nInput = document.getElementById('parent-vote-name-input');
+                if (nInput) nInput.focus();
+            }, 50);
+        }
+
+        function handleParentVoteSubmit() {
+            const savedEmail = localStorage.getItem('vote_user_email');
+            const savedPhone = localStorage.getItem('vote_user_phone') || '';
+            const savedName = localStorage.getItem('vote_user_name') || savedEmail;
+            const savedAvatar = localStorage.getItem('vote_user_avatar') || '';
+
+            if (savedEmail && savedPhone) {
+                executeParentVote(savedEmail, savedPhone, savedName, savedAvatar);
+                return;
+            }
+
+            const nameInput = document.getElementById('parent-vote-name-input');
+            const phoneInput = document.getElementById('parent-vote-phone-input');
+            const emailInput = document.getElementById('parent-vote-email-input');
+
+            const name = nameInput ? nameInput.value.trim() : '';
+            const phone = phoneInput ? phoneInput.value.trim().replace(/[\s\.-]/g, '') : '';
+            const email = emailInput ? emailInput.value.trim().toLowerCase() : '';
+
+            if (!name || name.length < 2) {
+                showParentToast("Vui lòng nhập Họ và tên của bạn!", "error");
+                if (nameInput) nameInput.focus();
+                return;
+            }
+
+            const phoneRegex = /^(0|\+84)[3|5|7|8|9][0-9]{8}$/;
+            if (!phone || !phoneRegex.test(phone)) {
+                showParentToast("Vui lòng nhập Số điện thoại hợp lệ (10 chữ số)!", "error");
+                if (phoneInput) phoneInput.focus();
+                return;
+            }
+
+            if (!email || !email.includes('@') || !email.includes('.')) {
+                showParentToast("Vui lòng nhập địa chỉ Email hợp lệ!", "error");
+                if (emailInput) emailInput.focus();
+                return;
+            }
+
+            localStorage.setItem('vote_user_name', name);
+            localStorage.setItem('vote_user_phone', phone);
+            localStorage.setItem('vote_user_email', email);
+            renderParentAuthUserState();
+
+            executeParentVote(email, phone, name, '');
+        }
+
+        async function executeParentVote(email, phone, name, avatar) {
+            const btn = document.getElementById('parent-btn-submit-vote');
+            const btnText = document.getElementById('parent-btn-submit-text');
+            const origText = btnText ? btnText.innerText : 'XÁC NHẬN';
+
+            if (btn) btn.disabled = true;
+            if (btnText) btnText.innerText = "ĐANG XỬ LÝ...";
+
+            let predictedVotes = 0;
+            if (currentVoteTarget.action === 'predict') {
+                const pInput = document.getElementById('parent-predict-votes-input');
+                predictedVotes = pInput ? parseInt(pInput.value, 10) : 0;
+                if (!predictedVotes || predictedVotes <= 0) {
+                    showParentToast("Vui lòng nhập số lượt vote dự đoán hợp lệ!", "error");
+                    if (btn) btn.disabled = false;
+                    if (btnText) btnText.innerText = origText;
+                    return;
+                }
+            }
+
+            try {
+                const actionParam = currentVoteTarget.action === 'predict' ? 'ACTION_PREDICT' : 'ACTION_VOTE';
+                const queryParams = new URLSearchParams({
+                    action: actionParam,
+                    phone: phone,
+                    email: email,
+                    name: name || email,
+                    sbd: currentVoteTarget.sbd,
+                    eventId: EVENT_ID,
+                    predictedVotes: predictedVotes,
+                    avatar: avatar || ''
+                });
+
+                const res = await fetch(GAS_URL + '?' + queryParams.toString());
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    closeParentVoteModal();
+                    openParentSuccessModal(currentVoteTarget.name, currentVoteTarget.sbd);
+
+                    // Báo sang iframe tăng điểm trực tiếp
+                    const iframe = document.getElementById('vote-iframe');
+                    if (iframe && iframe.contentWindow) {
+                        iframe.contentWindow.postMessage({
+                            type: 'vote_success',
+                            sbd: currentVoteTarget.sbd,
+                            action: currentVoteTarget.action
+                        }, '*');
+                    }
+                } else if (data.status === 'already_voted') {
+                    showParentToast(data.msg || "Bạn đã bình chọn cho thí sinh này rồi!", "info");
+                    closeParentVoteModal();
+                } else if (data.status === 'already_predicted') {
+                    showParentToast(data.msg || "Bạn đã tham gia dự đoán cho sự kiện này rồi!", "info");
+                    closeParentVoteModal();
+                } else {
+                    showParentToast(data.msg || "Lỗi xử lý, vui lòng thử lại sau!", "error");
+                }
+            } catch (err) {
+                console.error("Execute Vote Error:", err);
+                showParentToast("Lỗi kết nối máy chủ, vui lòng thử lại!", "error");
+            } finally {
+                if (btn) btn.disabled = false;
+                if (btnText) btnText.innerText = origText;
+            }
+        }
+
+        function openParentSuccessModal(name, sbd) {
+            const modal = document.getElementById('parent-success-modal');
+            const card = document.getElementById('parent-success-card');
+
+            document.getElementById('parent-success-contestant-name').innerText = name;
+            document.getElementById('parent-success-contestant-sbd').innerText = `SBD: ${sbd}`;
+
+            modal.classList.remove('hidden');
+            void modal.offsetWidth;
+            modal.classList.remove('opacity-0');
+            card.classList.remove('scale-95');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeParentSuccessModal() {
+            const modal = document.getElementById('parent-success-modal');
+            const card = document.getElementById('parent-success-card');
+            modal.classList.add('opacity-0');
+            card.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.body.style.overflow = '';
+            }, 300);
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            const lb = document.getElementById('parent-lightbox');
+            if (lb && !lb.classList.contains('hidden')) {
+                if (e.key === 'Escape') closeParentLightbox();
+                if (e.key === 'ArrowRight') changeParentLightboxImage(1);
+                if (e.key === 'ArrowLeft') changeParentLightboxImage(-1);
+            }
+            const vm = document.getElementById('parent-vote-modal');
+            if (vm && !vm.classList.contains('hidden')) {
+                if (e.key === 'Escape') closeParentVoteModal();
+            }
+            const sm = document.getElementById('parent-success-modal');
+            if (sm && !sm.classList.contains('hidden')) {
+                if (e.key === 'Escape') closeParentSuccessModal();
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            ['parent-vote-name-input', 'parent-vote-phone-input', 'parent-vote-email-input', 'parent-predict-votes-input'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('keyup', (e) => {
+                        if (e.key === 'Enter') handleParentVoteSubmit();
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

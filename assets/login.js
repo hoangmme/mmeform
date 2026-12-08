@@ -58,6 +58,11 @@
     var redirect = opts.redirect || window.location.href;
     if (!opts.link) remember(redirect);
     var promptOpts = { site: cfg.site, purpose: opts.purpose === "register" ? "register" : "login", persist: opts.link ? PERSIST + "-link" : PERSIST };
+    if (!opts.link) {
+      // Đăng nhập và đăng ký là một luồng: SĐT chưa có tài khoản thì tự tạo. Đừng để modal ghi "Liên kết tài khoản Zalo".
+      promptOpts.title = cfg.i18n && cfg.i18n.promptTitle ? cfg.i18n.promptTitle : "Đăng nhập / Đăng ký bằng Zalo";
+      promptOpts.subtitle = cfg.i18n && cfg.i18n.promptSubtitle ? cfg.i18n.promptSubtitle : "Xác nhận một chạm trong Zalo, không cần mật khẩu hay mã OTP. Lần đầu xác nhận sẽ tự tạo tài khoản.";
+    }
     if (opts.resume) promptOpts.resume = opts.resume;
     return auth.prompt(promptOpts)
       .then(function (r) { return exchange(r.token, redirect, !!opts.link); })

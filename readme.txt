@@ -3,7 +3,7 @@ Contributors: mme
 Tags: forms, crm, chatbot, webhook, google sheets, twenty
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.9.2
+Stable tag: 0.9.3
 License: GPLv2 or later
 
 Compact WordPress form builder with external embeds, URL attribution, MME Chatbot, Google Sheets webhooks, Twenty CRM and Pancake CRM sync, and Zalo phone verification (MMeAuth).
@@ -20,6 +20,9 @@ Compact WordPress form builder with external embeds, URL attribution, MME Chatbo
 Updates come from github.com/hoangmme/mmeform (branch main) through the normal WordPress update screen. To release: raise "Version" and MME_FORM_VERSION in mme-form.php, add a changelog entry below, push to main.
 
 == Changelog ==
+
+= 0.9.3 =
+* Modal Zalo khi đăng nhập ghi "Đăng nhập / Đăng ký bằng Zalo" (trước ghi "Liên kết tài khoản Zalo"), nói rõ lần đầu xác nhận sẽ tự tạo tài khoản.
 
 = 0.9.2 =
 * Nút Đăng nhập bằng Zalo không rớt chữ xuống dòng (rộng theo nội dung, full chiều rộng trong form đăng nhập và trên màn hình nhỏ).

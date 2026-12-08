@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html class="light scroll-smooth" lang="vi">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: transparent;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        .contestant-card img.cover-img {
+            filter: grayscale(0%);
+            transition: transform 0.5s ease;
+        }
+
+        .contestant-card:hover img.cover-img {
+            transform: scale(1.05);
+        }
+
+        /* Custom scrollbar for thumbs */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Lightbox transitions */
+        #lightbox-img {
+            transition: opacity 0.2s ease-in-out;
+        }
+
+        .nav-btn:hover {
+            background-color: var(--primary-color, #fb732f);
+        }
+    </style>
+</head>
+
+<body class="antialiased selection:bg-slate-200">
+
+    <!-- Toast Notifications -->
+    <div id="toast"
+        class="fixed top-6 left-1/2 -translate-x-1/2 z-[300] transform -translate-y-20 opacity-0 transition-all duration-500 pointer-events-none">
+        <div class="px-6 py-3 rounded-2xl shadow-2xl font-bold border flex items-center gap-3 text-sm"
+            style="background-color: var(--navy-color, #111960); color: white; border-color: rgba(255,255,255,0.1);">
+            <span class="material-symbols-outlined" style="color: var(--primary-color, #fb732f);"
+                id="toast-icon">info</span>
+            <span id="toast-msg">Thông báo</span>
+        </div>
+    </div>
+
+    <!-- Media Lightbox (Fallback khi chạy standalone) -->
+    <div id="lightbox" onclick="if(event.target.id==='lightbox'||event.target.id==='lightbox-content') closeLightbox();"
+        class="fixed inset-0 z-[250] hidden bg-black/95 backdrop-blur-md transition-opacity duration-300 opacity-0 flex flex-col items-center justify-center p-3 sm:p-6 select-none">
+
+        <!-- Controls -->
+        <button onclick="closeLightbox()"
+            class="absolute top-4 right-4 md:top-6 md:right-6 w-11 h-11 bg-white/10 hover:bg-white/20 active:scale-95 text-white rounded-full flex items-center justify-center backdrop-blur-md border border-white/20 transition-all z-[270]"
+            title="Đóng">
+            <span class="material-symbols-outlined text-2xl">close</span>
+        </button>
+
+        <!-- Main Content -->
+        <div id="lightbox-content" class="w-full h-full flex items-center justify-center p-2 md:p-6 my-auto">
+            <img id="lightbox-img" src="" alt="Gallery"
+                class="max-w-full max-h-[82vh] md:max-h-[86vh] object-contain rounded-2xl shadow-2xl transition-all duration-300 transform scale-95" />
+            <iframe id="lightbox-video" class="hidden w-full max-w-4xl aspect-video rounded-2xl shadow-2xl"
+                frameborder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen></iframe>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div id="lightbox-nav-box" class="hidden absolute bottom-4 left-0 right-0 flex-col items-center gap-3 z-[260]">
+            <!-- Counter -->
+            <div id="lightbox-counter"
+                class="text-white font-black tracking-widest text-[10px] bg-white/10 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10 shadow-lg uppercase">
+                1 / 1
+            </div>
+
+            <!-- Thumbnails -->
+            <div id="lightbox-thumbs"
+                class="flex justify-center gap-2.5 px-4 py-2 bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 max-w-[90vw] overflow-x-auto no-scrollbar">
+                <!-- Thumbs injected dynamically -->
+            </div>
+        </div>
+
+        <button id="lightbox-prev-btn" onclick="changeLightboxImage(-1)"
+            class="hidden nav-btn absolute left-4 md:left-8 top-1/2 -translate-y-1/2 w-11 h-11 md:w-14 md:h-14 items-center justify-center text-white z-[270] bg-white/10 backdrop-blur-md rounded-full border border-white/20 transition-all duration-300 hover:border-transparent">
+            <span class="material-symbols-outlined text-2xl md:text-3xl">chevron_left</span>
+        </button>
+
+        <button id="lightbox-next-btn" onclick="changeLightboxImage(1)"
+            class="hidden nav-btn absolute right-4 md:right-8 top-1/2 -translate-y-1/2 w-11 h-11 md:w-14 md:h-14 items-center justify-center text-white z-[270] bg-white/10 backdrop-blur-md rounded-full border border-white/20 transition-all duration-300 hover:border-transparent">
+            <span class="material-symbols-outlined text-2xl md:text-3xl">chevron_right</span>
+        </button>
+    </div>
+
+    <!-- Vote & Predict Popup Modal (Google One-Tap / Email) -->
+    <div id="vote-modal" onclick="if(event.target.id==='vote-modal') closeVoteModal();"
+        class="fixed inset-0 z-[250] hidden bg-black/75 backdrop-blur-md transition-opacity duration-300 opacity-0 flex items-center justify-center p-4">
+
+        <div id="vote-modal-card"
+            class="bg-white rounded-[2.5rem] w-full max-w-md p-8 shadow-2xl relative transform scale-95 transition-all duration-300 border border-slate-100 text-center space-y-5">
+            <!-- Close Button -->
+            <button onclick="closeVoteModal()"
+                class="absolute top-6 right-6 text-slate-400 hover:text-navy transition-colors">
+                <span class="material-symbols-outlined text-3xl">close</span>
+            </button>
+
+            <!-- Modal Header -->
+            <div class="space-y-1 pt-2">
+                <p class="text-xs font-black tracking-widest text-primary uppercase" id="vote-modal-action-type">BÌNH CHỌN THÍ SINH</p>
+                <h3 class="text-2xl font-black text-navy leading-snug" id="vote-modal-title">TÊN THÍ SINH</h3>
+                <div class="inline-block bg-slate-50 border border-slate-200 px-3 py-1 rounded-md mt-1">
+                    <p class="text-xs font-black text-navy/70" id="vote-modal-sbd">SBD: ZZ1</p>
+                </div>
+            </div>
+
+            <!-- Predict Input (Only visible when action is predict) -->
+            <div id="predict-field" class="hidden text-left space-y-1.5 pt-1">
+                <label class="text-xs font-black text-navy/70 uppercase tracking-wider block">Số lượt vote dự đoán</label>
+                <input type="number" id="predict-votes-input" min="1" placeholder="Ví dụ: 1500"
+                    class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-primary font-bold text-sm text-navy" />
+            </div>
+
+            <!-- Logged-in State (Fast Vote) -->
+            <div id="logged-user-box" class="hidden bg-primary/5 border border-primary/20 rounded-2xl p-4 text-left space-y-2">
+                <div class="flex items-center gap-3">
+                    <img id="logged-user-avatar" src="https://via.placeholder.com/40" class="w-10 h-10 rounded-full border border-primary/20 object-cover" />
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-black text-navy truncate" id="logged-user-name">Tên người dùng</p>
+                        <p class="text-[11px] text-slate-500 truncate" id="logged-user-email">email@gmail.com</p>
+                    </div>
+                    <button onclick="logoutUser()" class="text-[11px] font-bold text-red-500 hover:underline shrink-0">Đổi</button>
+                </div>
+            </div>
+
+            <!-- Auth Options (When not logged in) -->
+            <div id="auth-options-box" class="space-y-4">
+                <!-- Option 1: Google One-Tap / Button (Chỉ kích hoạt nếu có Google Client ID hợp lệ) -->
+                <div id="google-auth-section" class="hidden">
+                    <p class="text-xs font-bold text-slate-500 mb-2">Đăng nhập nhanh bằng Google:</p>
+                    <div id="google-btn-wrapper" class="flex justify-center min-h-[44px]"></div>
+                    <div class="flex items-center gap-3 my-3">
+                        <div class="h-px bg-slate-200 flex-1"></div>
+                        <span class="text-[11px] font-black uppercase text-slate-400 tracking-wider">Hoặc nhập email</span>
+                        <div class="h-px bg-slate-200 flex-1"></div>
+                    </div>
+                </div>
+
+                <!-- Option 2: Name, Phone & Email Input (Trực tiếp, nhanh gọn, không cần cấu hình Google) -->
+                <div class="space-y-3 text-left">
+                    <div>
+                        <label class="text-[11px] font-black text-navy/70 uppercase tracking-wider block mb-1.5">Họ và tên của bạn *</label>
+                        <div class="relative">
+                            <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg">person</span>
+                            <input type="text" id="vote-name-input" placeholder="ví dụ: Nguyễn Văn A"
+                                class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-primary font-bold text-sm text-navy" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-black text-navy/70 uppercase tracking-wider block mb-1.5">Số điện thoại của bạn *</label>
+                        <div class="relative">
+                            <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg">phone_android</span>
+                            <input type="tel" id="vote-phone-input" placeholder="ví dụ: 0912345678"
+                                class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-primary font-bold text-sm text-navy" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-black text-navy/70 uppercase tracking-wider block mb-1.5">Địa chỉ Email của bạn *</label>
+                        <div class="relative">
+                            <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg">mail</span>
+                            <input type="email" id="vote-email-input" placeholder="ví dụ: ban@gmail.com"
+                                class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-primary font-bold text-sm text-navy" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="pt-2">
+                <button id="btn-submit-vote" onclick="handleVoteSubmit()"
+                    class="w-full py-4 bg-primary text-white font-black text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all uppercase">
+                    <span class="material-symbols-outlined text-lg">check_circle</span>
+                    <span id="btn-submit-text">XÁC NHẬN BÌNH CHỌN</span>
+                </button>
+            </div>
+            <p class="text-[11px] font-semibold text-slate-400">Mỗi tài khoản chỉ được bình chọn 1 lần cho thí sinh này.</p>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="success-modal" onclick="if(event.target.id==='success-modal') closeSuccessModal();"
+        class="fixed inset-0 z-[250] hidden bg-black/75 backdrop-blur-md transition-opacity duration-300 opacity-0 flex items-center justify-center p-4">
+
+        <div id="success-modal-card"
+            class="bg-white rounded-[2.5rem] w-full max-w-md p-8 shadow-2xl relative transform scale-95 transition-all duration-300 border border-slate-100 text-center space-y-6">
+            <!-- Celebratory Icon -->
+            <div
+                class="w-20 h-20 mx-auto bg-emerald-50 rounded-full flex items-center justify-center border border-emerald-200 animate-bounce">
+                <span class="material-symbols-outlined text-emerald-500 text-5xl font-black">check_circle</span>
+            </div>
+
+            <!-- Header -->
+            <div class="space-y-2">
+                <h3 class="text-2xl font-black text-navy leading-snug">BÌNH CHỌN THÀNH CÔNG!</h3>
+                <p class="text-sm font-semibold text-slate-500 leading-relaxed">
+                    Cảm ơn sếp đã tham gia bình chọn cho thí sinh yêu thích. Số lượt bình chọn đã được ghi nhận vào
+                    hệ thống.
+                </p>
+            </div>
+
+            <!-- Dynamic Contestant details -->
+            <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100 space-y-1">
+                <p class="text-[10px] font-black text-primary tracking-wider uppercase">Đã bình chọn cho</p>
+                <p class="font-black text-navy text-lg leading-tight" id="success-modal-contestant-name">Tên Thí
+                    Sinh</p>
+                <span
+                    class="inline-block bg-white border border-slate-200 px-3 py-1 rounded-md text-xs font-black text-navy/70 mt-1"
+                    id="success-modal-contestant-sbd">SBD: ZZ1</span>
+            </div>
+
+            <!-- Close Action Button -->
+            <div class="pt-2">
+                <button onclick="closeSuccessModal()"
+                    class="w-full py-4 bg-navy text-white font-black text-sm rounded-2xl flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all uppercase shadow-lg shadow-navy/20">
+                    Đóng cửa sổ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Widget Container -->
+    <div class="w-full max-w-5xl mx-auto px-4 py-6 space-y-8" id="widget-container">
+
+        <!-- Search and Header info -->
+        <div
+            class="flex flex-col md:flex-row gap-4 justify-between items-center bg-white/5 backdrop-blur-md p-6 rounded-[2rem] border border-slate-200/10 shadow-sm">
+            <div class="w-full md:max-w-md relative">
+                <span
+                    class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">search</span>
+                <input type="text" id="search-input" oninput="handleSearch(this.value)"
+                    placeholder="Tìm kiếm thí sinh theo Tên, Lớp hoặc SBD..."
+                    class="w-full pl-12 pr-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-slate-200 font-bold transition-all text-sm"
+                    style="color: var(--navy-color, #111960);" />
+            </div>
+
+            <div class="text-right shrink-0">
+                <p class="text-xs font-black uppercase tracking-widest" style="color: var(--primary-color, #fb732f);"
+                    id="status-badge">Đang tải...</p>
+            </div>
+        </div>
+
+        <!-- Thể lệ & Hướng dẫn bình chọn -->
+        <div class="bg-white border border-slate-200 shadow-md rounded-[2rem] p-6 text-left text-navy">
+            <h2 class="text-lg font-black uppercase tracking-wider mb-4 flex items-center gap-2"
+                style="color: var(--navy-color, #111960);">
+                <span class="material-symbols-outlined text-primary text-xl">help_outline</span> THỂ LỆ & HƯỚNG DẪN
+                BÌNH CHỌN
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                <!-- Thể lệ -->
+                <div class="space-y-3 bg-slate-50/50 p-5 rounded-2xl border border-slate-100">
+                    <h3 class="font-bold flex items-center gap-2" style="color: var(--primary-color, #fb732f);">
+                        <span class="material-symbols-outlined text-sm">gavel</span> Thể Lệ Bình Chọn
+                    </h3>
+                    <ul class="list-disc pl-5 space-y-2 text-navy/70 leading-relaxed font-semibold">
+                        <li><strong>Đối tượng bình chọn:</strong> Toàn bộ khán giả yêu mến và cổ vũ cho các đội thi.
+                        </li>
+                        <li><strong>Số lượt bình chọn:</strong> Mỗi Số điện thoại/Email được bình chọn <strong>1 lần duy
+                                nhất</strong> cho mỗi thí sinh/đội thi trong suốt thời gian diễn ra sự kiện.</li>
+                        <li><strong>Dự đoán kết quả:</strong> Sau khi bình chọn, khán giả được quyền tham gia dự
+                            đoán tổng số lượt bình chọn của thí sinh đó. Người dự đoán chính xác nhất sẽ nhận được
+                            quà tặng từ BTC.</li>
+                        <li><strong>Chi phí:</strong> Toàn bộ luồng bình chọn và xác thực hoàn toàn <strong>miễn
+                                phí</strong>.</li>
+                    </ul>
+                </div>
+                <!-- Hướng dẫn -->
+                <div class="space-y-3 bg-slate-50/50 p-5 rounded-2xl border border-slate-100">
+                    <h3 class="font-bold flex items-center gap-2" style="color: var(--primary-color, #fb732f);">
+                        <span class="material-symbols-outlined text-sm">how_to_reg</span> Các Bước Thực Hiện
+                    </h3>
+                    <div class="space-y-3 text-navy/70 font-semibold">
+                        <div class="flex gap-3">
+                            <span
+                                class="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center shrink-0 text-xs font-black">1</span>
+                            <p class="leading-relaxed">Nhấn nút <strong>BÌNH CHỌN</strong> hoặc <strong>DỰ
+                                    ĐOÁN</strong> bên dưới đội thi yêu thích.</p>
+                        </div>
+                        <div class="flex gap-3">
+                            <span
+                                class="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center shrink-0 text-xs font-black">2</span>
+                            <p class="leading-relaxed"><strong>Nhập Số điện thoại, Email & Họ tên</strong> của bạn để xác thực (hệ thống tự động ghi nhớ cho các lần bình chọn tiếp theo).</p>
+                        </div>
+                        <div class="flex gap-3">
+                            <span
+                                class="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center shrink-0 text-xs font-black">3</span>
+                            <p class="leading-relaxed">Nhấn <strong>XÁC NHẬN BÌNH CHỌN</strong> để hoàn tất và cập
+                                nhật điểm số ngay lập tức.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contestants Grid -->
+        <div id="contestant-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-8">
+            <div class="col-span-full text-center py-20">
+                <span class="material-symbols-outlined text-5xl animate-spin mb-4 font-bold"
+                    style="color: var(--primary-color, #fb732f);">progress_activity</span>
+                <p class="font-bold" style="color: var(--navy-color, #111960);">Đang nạp danh sách thí sinh...</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 0. CONFIGURATION & WIDGET SETTINGS ---
+        // Sếp cấu hình Mã Sự Kiện (Event ID) trực tiếp tại đây để embed tự động load:
+        const ACTIVE_EVENT_ID = 'sample';
+
+        // --- 1. EXTRACT WIDGET CONFIG ---
+        const params = new URLSearchParams(window.location.search);
+        const EVENT_ID = params.get('event_id') || ACTIVE_EVENT_ID;
+        const GAS_URL = params.get('gas_url') || 'https://script.google.com/macros/s/AKfycbwn6Z6yysKSOLlazD3jJaI0HCq9_qGwUd8A1VNznwqwFAOnMd0YYJ0BsnK7e8FA3WaWOw/exec';
+        // MINI_APP_BASE: Tự động ghép thêm parameter 'version' từ URL website nếu có để quét QR ở chế độ phát triển (DEVELOPMENT) ko bị lỗi phiên bản
+        const versionParam = params.get('version') || '';
+        const baseLink = params.get('mini_app_url') || 'https://zalo.me/s/3412279823501264805/';
+        const MINI_APP_BASE = versionParam
+            ? `${baseLink}${baseLink.includes('?') ? '&' : '?'}version=${encodeURIComponent(versionParam)}`
+            : baseLink;
+
+        // Brand themes
+        const PRIMARY_COLOR = params.get('primary') ? '#' + params.get('primary') : '#fb732f';
+        const NAVY_COLOR = params.get('navy') ? '#' + params.get('navy') : '#111960';
+
+        // Apply custom color variables
+        document.documentElement.style.setProperty('--primary-color', PRIMARY_COLOR);
+        document.documentElement.style.setProperty('--navy-color', NAVY_COLOR);
+
+        // Inject dynamic tailwind classes using styling helper
+        const style = document.createElement('style');
+        style.innerHTML = `
+            .text-primary { color: ${PRIMARY_COLOR}; }
+            .bg-primary { background-color: ${PRIMARY_COLOR}; }
+            .border-primary { border-color: ${PRIMARY_COLOR}; }
+            .text-navy { color: ${NAVY_COLOR}; }
+            .bg-navy { background-color: ${NAVY_COLOR}; }
+            .border-navy { border-color: ${NAVY_COLOR}; }
+        `;
+        document.head.appendChild(style);
+
+        let allContestants = [];
+        let filteredContestants = [];
+        let isClosed = false;
+
+        // --- 1. HELPERS ---
+        function normalizeSBD(sbd) {
+            if (!sbd) return "";
+            return String(sbd).trim().toUpperCase();
+        }
+
+        function escapeHtml(unsafe) {
+            if (!unsafe) return "";
+            return unsafe.toString()
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function sanitizeAttr(val) {
+            if (!val) return "";
+            return val.toString()
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function safeImage(url) {
+            if (!url || typeof url !== 'string') return '';
+            if (!/^https?:\/\//i.test(url)) return '';
+            return sanitizeAttr(url);
+        }
+
+        function showToast(msg, type = "info") {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-msg');
+            const iconEl = document.getElementById('toast-icon');
+            if (!toast || !msgEl) return;
+            msgEl.innerText = msg;
+            iconEl.innerText = type === "error" ? "error" : (type === "success" ? "check_circle" : "info");
+            toast.classList.remove('-translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            setTimeout(() => {
+                toast.classList.add('-translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 4500);
+        }
+
+        let currentTarget = { name: '', sbd: '', action: 'vote' };
+
+        // --- DIRECT VOTE & PREDICT MODAL ---
+        function openVoteModal(name, sbd, actionType = 'vote') {
+            // Nếu đang trong iframe (thai-nguyen.html), chuyển lệnh mở modal ra trang cha để căn giữa chuẩn Viewport
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'open_vote_modal',
+                    name: name,
+                    sbd: sbd,
+                    action: actionType
+                }, '*');
+                return;
+            }
+
+            currentTarget = { name, sbd, action: actionType };
+
+            const modal = document.getElementById('vote-modal');
+            const card = document.getElementById('vote-modal-card');
+
+            document.getElementById('vote-modal-title').innerText = name;
+            document.getElementById('vote-modal-sbd').innerText = `SBD: ${sbd}`;
+
+            const isPredict = actionType === 'predict';
+            document.getElementById('vote-modal-action-type').innerText = isPredict ? 'DỰ ĐOÁN KẾT QUẢ' : 'BÌNH CHỌN THÍ SINH';
+            document.getElementById('btn-submit-text').innerText = isPredict ? 'XÁC NHẬN DỰ ĐOÁN' : 'XÁC NHẬN BÌNH CHỌN';
+
+            const pField = document.getElementById('predict-field');
+            if (pField) {
+                if (isPredict) {
+                    pField.classList.remove('hidden');
+                } else {
+                    pField.classList.add('hidden');
+                }
+            }
+
+            renderAuthUserState();
+
+            // Căn chỉnh vị trí modal theo thẻ thí sinh đang thao tác (tránh lệch viewport trong iframe cao)
+            if (window.parent && window.parent !== window) {
+                const targetCard = document.getElementById('contestant-card-' + sbd);
+                if (targetCard) {
+                    const cardTop = targetCard.offsetTop;
+                    card.style.marginTop = `${Math.max(20, cardTop)}px`;
+                    window.parent.postMessage({ type: 'scroll_to_card', offsetY: cardTop }, '*');
+                }
+            } else {
+                card.style.marginTop = '';
+            }
+
+            modal.classList.remove('hidden');
+            void modal.offsetWidth;
+            modal.classList.remove('opacity-0');
+            card.classList.remove('scale-95');
+
+            initGoogleSignIn();
+
+            setTimeout(() => {
+                if (isPredict) {
+                    const pInput = document.getElementById('predict-votes-input');
+                    if (pInput) pInput.focus();
+                } else if (!localStorage.getItem('vote_user_email')) {
+                    const eInput = document.getElementById('vote-email-input');
+                    if (eInput) eInput.focus();
+                }
+            }, 100);
+        }
+
+        function closeVoteModal() {
+            const modal = document.getElementById('vote-modal');
+            const card = document.getElementById('vote-modal-card');
+            modal.classList.add('opacity-0');
+            card.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                card.style.marginTop = '';
+            }, 300);
+        }
+
+        function renderAuthUserState() {
+            const savedEmail = localStorage.getItem('vote_user_email');
+            const savedPhone = localStorage.getItem('vote_user_phone') || '';
+            const savedName = localStorage.getItem('vote_user_name') || savedEmail;
+            const savedAvatar = localStorage.getItem('vote_user_avatar');
+
+            const loggedBox = document.getElementById('logged-user-box');
+            const authBox = document.getElementById('auth-options-box');
+
+            if (savedEmail && savedPhone) {
+                loggedBox.classList.remove('hidden');
+                authBox.classList.add('hidden');
+                document.getElementById('logged-user-name').innerText = savedName;
+                document.getElementById('logged-user-email').innerText = `${savedPhone} • ${savedEmail}`;
+                const avatarEl = document.getElementById('logged-user-avatar');
+                if (avatarEl) {
+                    avatarEl.src = savedAvatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(savedName)}&background=111960&color=fff`;
+                }
+            } else {
+                loggedBox.classList.add('hidden');
+                authBox.classList.remove('hidden');
+            }
+        }
+
+        function logoutUser() {
+            localStorage.removeItem('vote_user_email');
+            localStorage.removeItem('vote_user_phone');
+            localStorage.removeItem('vote_user_name');
+            localStorage.removeItem('vote_user_avatar');
+            renderAuthUserState();
+            initGoogleSignIn();
+        }
+
+        // Google Identity Services (GIS) - Chỉ bật khi có client_id hợp lệ được cấu hình
+        const GOOGLE_CLIENT_ID = params.get('google_client_id') || '';
+
+        function initGoogleSignIn() {
+            const googleSection = document.getElementById('google-auth-section');
+            if (!GOOGLE_CLIENT_ID) {
+                if (googleSection) googleSection.classList.add('hidden');
+                return;
+            }
+
+            if (typeof google === 'undefined' || !google.accounts || !google.accounts.id) {
+                if (googleSection) googleSection.classList.add('hidden');
+                return;
+            }
+
+            try {
+                if (googleSection) googleSection.classList.remove('hidden');
+                google.accounts.id.initialize({
+                    client_id: GOOGLE_CLIENT_ID,
+                    callback: handleGoogleCredentialResponse,
+                    auto_select: false
+                });
+
+                const wrapper = document.getElementById('google-btn-wrapper');
+                if (wrapper) {
+                    wrapper.innerHTML = '';
+                    google.accounts.id.renderButton(wrapper, {
+                        type: 'standard',
+                        shape: 'pill',
+                        theme: 'outline',
+                        text: 'continue_with',
+                        size: 'large',
+                        logo_alignment: 'left',
+                        width: 280
+                    });
+                }
+            } catch (err) {
+                console.warn("Google Sign-In init error:", err);
+                if (googleSection) googleSection.classList.add('hidden');
+            }
+        }
+
+        function decodeJwt(token) {
+            try {
+                const base64Url = token.split('.')[1];
+                const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+                    return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+                }).join(''));
+                return JSON.parse(jsonPayload);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function handleGoogleCredentialResponse(response) {
+            if (!response || !response.credential) return;
+            const payload = decodeJwt(response.credential);
+            if (!payload || !payload.email) {
+                showToast("Không lấy được email từ tài khoản Google!", "error");
+                return;
+            }
+
+            const email = payload.email.toLowerCase();
+            const name = payload.name || email;
+            const avatar = payload.picture || '';
+
+            localStorage.setItem('vote_user_email', email);
+            localStorage.setItem('vote_user_name', name);
+            if (avatar) localStorage.setItem('vote_user_avatar', avatar);
+
+            renderAuthUserState();
+            executeVote(email, name, avatar);
+        }
+
+        function handleVoteSubmit() {
+            const savedEmail = localStorage.getItem('vote_user_email');
+            const savedPhone = localStorage.getItem('vote_user_phone') || '';
+            const savedName = localStorage.getItem('vote_user_name') || savedEmail;
+            const savedAvatar = localStorage.getItem('vote_user_avatar') || '';
+
+            if (savedEmail && savedPhone) {
+                executeVote(savedEmail, savedPhone, savedName, savedAvatar);
+                return;
+            }
+
+            const nameInput = document.getElementById('vote-name-input');
+            const phoneInput = document.getElementById('vote-phone-input');
+            const emailInput = document.getElementById('vote-email-input');
+
+            const name = nameInput ? nameInput.value.trim() : '';
+            const phone = phoneInput ? phoneInput.value.trim().replace(/[\s\.-]/g, '') : '';
+            const email = emailInput ? emailInput.value.trim().toLowerCase() : '';
+
+            if (!name || name.length < 2) {
+                showToast("Vui lòng nhập Họ và tên của bạn!", "error");
+                if (nameInput) nameInput.focus();
+                return;
+            }
+
+            const phoneRegex = /^(0|\+84)[3|5|7|8|9][0-9]{8}$/;
+            if (!phone || !phoneRegex.test(phone)) {
+                showToast("Vui lòng nhập Số điện thoại hợp lệ (10 chữ số)!", "error");
+                if (phoneInput) phoneInput.focus();
+                return;
+            }
+
+            if (!email || !email.includes('@') || !email.includes('.')) {
+                showToast("Vui lòng nhập địa chỉ Email hợp lệ!", "error");
+                if (emailInput) emailInput.focus();
+                return;
+            }
+
+            localStorage.setItem('vote_user_name', name);
+            localStorage.setItem('vote_user_phone', phone);
+            localStorage.setItem('vote_user_email', email);
+            renderAuthUserState();
+
+            executeVote(email, phone, name, '');
+        }
+
+        async function executeVote(email, phone, name, avatar) {
+            const btn = document.getElementById('btn-submit-vote');
+            const btnText = document.getElementById('btn-submit-text');
+            const origText = btnText ? btnText.innerText : 'XÁC NHẬN';
+
+            if (btn) btn.disabled = true;
+            if (btnText) btnText.innerText = "ĐANG XỬ LÝ...";
+
+            let predictedVotes = 0;
+            if (currentTarget.action === 'predict') {
+                const pInput = document.getElementById('predict-votes-input');
+                predictedVotes = pInput ? parseInt(pInput.value, 10) : 0;
+                if (!predictedVotes || predictedVotes <= 0) {
+                    showToast("Vui lòng nhập số lượt vote dự đoán hợp lệ!", "error");
+                    if (btn) btn.disabled = false;
+                    if (btnText) btnText.innerText = origText;
+                    return;
+                }
+            }
+
+            try {
+                const actionParam = currentTarget.action === 'predict' ? 'ACTION_PREDICT' : 'ACTION_VOTE';
+                const queryParams = new URLSearchParams({
+                    action: actionParam,
+                    phone: phone,
+                    email: email,
+                    name: name || email,
+                    sbd: currentTarget.sbd,
+                    eventId: EVENT_ID,
+                    predictedVotes: predictedVotes,
+                    avatar: avatar || ''
+                });
+
+                const res = await fetch(GAS_URL + '?' + queryParams.toString());
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    closeVoteModal();
+                    openSuccessModal(currentTarget.name, currentTarget.sbd);
+
+                    // Tăng số vote tức thì trên UI
+                    if (currentTarget.action === 'vote') {
+                        const targetItem = allContestants.find(c => normalizeSBD(c.sbd) === normalizeSBD(currentTarget.sbd));
+                        if (targetItem) {
+                            targetItem.votes = (Number(targetItem.votes) || 0) + 1;
+                            renderGrid(filteredContestants);
+                        }
+                    }
+                } else if (data.status === 'already_voted') {
+                    showToast(data.msg || "Bạn đã bình chọn cho thí sinh này rồi!", "info");
+                    closeVoteModal();
+                } else if (data.status === 'already_predicted') {
+                    showToast(data.msg || "Bạn đã dự đoán cho sự kiện này rồi!", "info");
+                    closeVoteModal();
+                } else {
+                    showToast(data.msg || "Lỗi xử lý, vui lòng thử lại sau!", "error");
+                }
+            } catch (err) {
+                console.error("Execute Vote Error:", err);
+                showToast("Lỗi kết nối máy chủ, vui lòng thử lại!", "error");
+            } finally {
+                if (btn) btn.disabled = false;
+                if (btnText) btnText.innerText = origText;
+            }
+        }
+
+        // --- SUCCESS CELEBRATION MODAL ---
+        function openSuccessModal(name, sbd) {
+            const modal = document.getElementById('success-modal');
+            const card = document.getElementById('success-modal-card');
+
+            document.getElementById('success-modal-contestant-name').innerText = name;
+            document.getElementById('success-modal-contestant-sbd').innerText = `SBD: ${sbd}`;
+
+            if (window.parent && window.parent !== window) {
+                const targetCard = document.getElementById('contestant-card-' + sbd);
+                if (targetCard) {
+                    const cardTop = targetCard.offsetTop;
+                    card.style.marginTop = `${Math.max(20, cardTop)}px`;
+                }
+            } else {
+                card.style.marginTop = '';
+            }
+
+            modal.classList.remove('hidden');
+            void modal.offsetWidth;
+            modal.classList.remove('opacity-0');
+            card.classList.remove('scale-95');
+        }
+
+        function closeSuccessModal() {
+            const modal = document.getElementById('success-modal');
+            const card = document.getElementById('success-modal-card');
+            modal.classList.add('opacity-0');
+            card.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                card.style.marginTop = '';
+            }, 300);
+        }
+
+        // --- LIGHTBOX LOGIC ---
+        let currentLightboxImages = [];
+        let currentLightboxIndex = 0;
+
+        function openLightbox(imgString) {
+            if (!imgString) return;
+            currentLightboxImages = imgString.split(',').map(url => safeImage(url.trim())).filter(url => url !== '');
+            if (currentLightboxImages.length === 0) return;
+
+            currentLightboxIndex = 0;
+
+            // Nếu đang nhúng trong iframe (thai-nguyen.html), gửi postMessage để trang cha mở Lightbox chuẩn Viewport
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'open_lightbox',
+                    images: currentLightboxImages,
+                    index: 0
+                }, '*');
+                return;
+            }
+
+            // Fallback khi chạy standalone embed.html
+            updateLightboxUI();
+
+            const lightbox = document.getElementById('lightbox');
+            lightbox.classList.remove('hidden');
+            void lightbox.offsetWidth;
+            lightbox.classList.remove('opacity-0');
+            document.getElementById('lightbox-img').classList.remove('scale-95');
+        }
+
+        function closeLightbox() {
+            const lightbox = document.getElementById('lightbox');
+            lightbox.classList.add('opacity-0');
+            document.getElementById('lightbox-img').classList.add('scale-95');
+            setTimeout(() => {
+                lightbox.classList.add('hidden');
+                currentLightboxImages = [];
+                const videoEl = document.getElementById('lightbox-video');
+                if (videoEl) videoEl.src = "";
+            }, 300);
+        }
+
+        function changeLightboxImage(dir) {
+            if (currentLightboxImages.length <= 1) return;
+            currentLightboxIndex += dir;
+            if (currentLightboxIndex >= currentLightboxImages.length) currentLightboxIndex = 0;
+            if (currentLightboxIndex < 0) currentLightboxIndex = currentLightboxImages.length - 1;
+            updateLightboxUI();
+        }
+
+        function updateLightboxUI() {
+            const imgEl = document.getElementById('lightbox-img');
+            const videoEl = document.getElementById('lightbox-video');
+            const counterEl = document.getElementById('lightbox-counter');
+            const thumbsEl = document.getElementById('lightbox-thumbs');
+            const navBox = document.getElementById('lightbox-nav-box');
+            const prevBtn = document.getElementById('lightbox-prev-btn');
+            const nextBtn = document.getElementById('lightbox-next-btn');
+
+            const currentUrl = currentLightboxImages[currentLightboxIndex];
+            const isVideo = currentUrl.includes('youtube.com') || currentUrl.includes('youtu.be');
+
+            imgEl.classList.add('opacity-0');
+            videoEl.classList.add('hidden');
+
+            setTimeout(() => {
+                if (isVideo) {
+                    let videoId = "";
+                    if (currentUrl.includes('v=')) videoId = currentUrl.split('v=')[1].split('&')[0];
+                    else if (currentUrl.includes('be/')) videoId = currentUrl.split('be/')[1];
+
+                    videoEl.src = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+                    videoEl.classList.remove('hidden');
+                    imgEl.classList.add('hidden');
+                } else {
+                    imgEl.src = currentUrl;
+                    imgEl.classList.remove('hidden');
+                    imgEl.classList.remove('opacity-0');
+                    imgEl.style.transform = 'scale(1)';
+                    videoEl.src = "";
+                }
+            }, 100);
+
+            if (currentLightboxImages.length > 1) {
+                counterEl.innerText = `${currentLightboxIndex + 1} / ${currentLightboxImages.length}`;
+                if (navBox) {
+                    navBox.classList.remove('hidden');
+                    navBox.classList.add('flex');
+                }
+                if (prevBtn) prevBtn.classList.remove('hidden');
+                if (nextBtn) nextBtn.classList.remove('hidden');
+
+                thumbsEl.innerHTML = currentLightboxImages.map((src, idx) => {
+                    const isVid = src.includes('youtube.com') || src.includes('youtu.be');
+                    const thumbContent = isVid
+                        ? `<div class="w-full h-full flex items-center justify-center bg-navy text-white"><span class="material-symbols-outlined text-2xl">play_circle</span></div>`
+                        : `<img src="${src}" class="w-full h-full object-cover" />`;
+
+                    return `
+                        <div onclick="jumpToImage(${idx})" class="w-14 h-14 rounded-xl overflow-hidden cursor-pointer border-2 transition-all shrink-0 ${idx === currentLightboxIndex ? 'border-primary scale-105 shadow-lg shadow-primary/20' : 'border-transparent opacity-40 hover:opacity-100'}">
+                            ${thumbContent}
+                        </div>
+                    `;
+                }).join('');
+
+                const activeThumb = thumbsEl.children[currentLightboxIndex];
+                if (activeThumb) activeThumb.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            } else {
+                if (navBox) {
+                    navBox.classList.add('hidden');
+                    navBox.classList.remove('flex');
+                }
+                if (prevBtn) prevBtn.classList.add('hidden');
+                if (nextBtn) nextBtn.classList.add('hidden');
+            }
+        }
+
+        function jumpToImage(idx) {
+            currentLightboxIndex = idx;
+            updateLightboxUI();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            const lightbox = document.getElementById('lightbox');
+            if (lightbox && !lightbox.classList.contains('hidden')) {
+                if (e.key === 'Escape') closeLightbox();
+                if (e.key === 'ArrowRight') changeLightboxImage(1);
+                if (e.key === 'ArrowLeft') changeLightboxImage(-1);
+            }
+            const voteModal = document.getElementById('vote-modal');
+            if (voteModal && !voteModal.classList.contains('hidden')) {
+                if (e.key === 'Escape') closeVoteModal();
+            }
+            const successModal = document.getElementById('success-modal');
+            if (successModal && !successModal.classList.contains('hidden')) {
+                if (e.key === 'Escape') closeSuccessModal();
+            }
+            const qrModal = document.getElementById('qr-modal');
+            if (qrModal && !qrModal.classList.contains('hidden')) {
+                if (e.key === 'Escape') closeQRModal();
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            ['vote-name-input', 'vote-phone-input', 'vote-email-input', 'predict-votes-input'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('keyup', (e) => {
+                        if (e.key === 'Enter') handleVoteSubmit();
+                    });
+                }
+            });
+        });
+
+        // Nhận tín hiệu từ trang cha khi bình chọn thành công để cập nhật giao diện
+        window.addEventListener('message', function(e) {
+            if (!e.data) return;
+            if (e.data.type === 'vote_success') {
+                if (e.data.action === 'vote') {
+                    const targetItem = allContestants.find(c => normalizeSBD(c.sbd) === normalizeSBD(e.data.sbd));
+                    if (targetItem) {
+                        targetItem.votes = (Number(targetItem.votes) || 0) + 1;
+                        renderGrid(filteredContestants);
+                    }
+                }
+            }
+        });
+
+        // --- 2. SEARCH LOGIC ---
+        function handleSearch(val) {
+            const query = val.trim().toLowerCase();
+            if (!query) {
+                filteredContestants = [...allContestants];
+            } else {
+                filteredContestants = allContestants.filter(c => {
+                    const nameVal = (c.name || '').toLowerCase();
+                    const teamVal = (c.teamName || '').toLowerCase();
+                    const membersVal = (c.members || '').toLowerCase();
+                    const classVal = (c.class || '').toLowerCase();
+                    const sbdVal = normalizeSBD(c.sbd);
+
+                    return nameVal.includes(query) ||
+                        teamVal.includes(query) ||
+                        membersVal.includes(query) ||
+                        classVal.includes(query) ||
+                        sbdVal === query.toUpperCase();
+                });
+            }
+            renderGrid(filteredContestants);
+        }
+
+        // --- 3. CORE FETCH ---
+        async function fetchContestants() {
+            try {
+                const res = await fetch(GAS_URL + `?event_id=${encodeURIComponent(EVENT_ID)}`);
+                if (!res.ok) throw new Error("HTTP Error " + res.status);
+                const resData = await res.json();
+
+                isClosed = resData?.isClosed || false;
+
+                // Update Status Badge
+                const statusBadge = document.getElementById('status-badge');
+                if (statusBadge) {
+                    if (isClosed) {
+                        statusBadge.innerHTML = `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span> Cổng bình chọn đã đóng</span>`;
+                        statusBadge.style.color = '#94a3b8';
+                    } else {
+                        statusBadge.innerHTML = `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 bg-primary rounded-full animate-pulse"></span> Cổng bình chọn đang mở</span>`;
+                    }
+                }
+
+                allContestants = resData?.contestants || [];
+                filteredContestants = [...allContestants];
+
+                // Tell parent page if event is closed or not
+                window.parent.postMessage({ type: 'event_status', isClosed: isClosed, winners: resData?.winners }, '*');
+
+                renderGrid(filteredContestants);
+            } catch (e) {
+                console.error("Fetch Contestants Error:", e);
+                renderErrorUI();
+                showToast("Lỗi nạp dữ liệu. Vui lòng kiểm tra lại máy chủ!", "error");
+            }
+        }
+
+        function renderErrorUI() {
+            const grid = document.getElementById('contestant-grid');
+            if (!grid) return;
+            grid.innerHTML = `
+            <div class="col-span-full text-center py-20 bg-white rounded-3xl border border-slate-200/10 shadow-sm">
+                <span class="material-symbols-outlined text-5xl text-red-500 mb-4 font-bold">cloud_off</span>
+                <p class="font-bold text-navy text-lg mb-4 text-center">Không thể tải dữ liệu thí sinh.</p>
+                <button onclick="fetchContestants()" class="px-8 py-3 bg-navy text-white rounded-xl font-bold hover:bg-primary transition-all shadow-lg text-center">Thử lại</button>
+            </div>`;
+        }
+
+        // --- 4. RENDER GRID ---
+        function renderGrid(data) {
+            const grid = document.getElementById('contestant-grid');
+            if (!grid) return;
+
+            if (!data || data.length === 0) {
+                grid.innerHTML = `
+                <div class="col-span-full text-center py-20 bg-white/5 rounded-[2rem] border border-dashed border-slate-300/20 shadow-inner">
+                    <span class="material-symbols-outlined text-5xl text-slate-400 mb-3 font-bold">info</span>
+                    <p class="font-bold text-slate-400 text-lg">Không tìm thấy thí sinh nào hoạt động</p>
+                </div>`;
+                return;
+            }
+
+            const sorted = [...data].sort((a, b) => b.votes - a.votes);
+            grid.innerHTML = sorted.map(c => {
+                const sName = sanitizeAttr(c?.name || "");
+                const nSbd = normalizeSBD(c?.sbd);
+                const votes = Number(c?.votes ?? 0);
+
+                const rawImgStr = c.image || c.img || '';
+                const imgArray = rawImgStr.split(',').map(u => safeImage(u.trim())).filter(u => u !== '');
+                const firstImg = imgArray.length > 0 ? imgArray[0] : 'https://via.placeholder.com/600x800/111960/ffffff?text=No+Image';
+
+                const imgCountIndicator = imgArray.length > 1
+                    ? `<div class="absolute top-5 left-5 z-20 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/20 flex items-center gap-1.5 pointer-events-none shadow-lg">
+                    <span class="material-symbols-outlined text-white text-sm">photo_library</span>
+                    <span class="text-xs font-bold text-white">1/${imgArray.length}</span>
+                   </div>`
+                    : `<div class="absolute top-5 left-5 z-20 bg-black/50 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/20 flex items-center gap-1.5 pointer-events-none shadow-lg text-white">
+                    <span class="material-symbols-outlined text-sm">zoom_in</span>
+                    <span class="text-[11px] font-bold">Xem ảnh</span>
+                   </div>`;
+
+                let voteBtn = "";
+                let predictBtn = "";
+
+                if (isClosed) {
+                    voteBtn = `<div onclick="showToast('Chương trình bình chọn đã kết thúc!', 'info')" class="flex-1 py-3.5 bg-slate-200 text-slate-400 font-black text-xs rounded-xl flex items-center justify-center gap-2 uppercase cursor-not-allowed border border-white/20 text-center"><span class="material-symbols-outlined text-sm">lock</span> ĐÃ ĐÓNG</div>`;
+                    predictBtn = `<div onclick="showToast('Chương trình dự đoán đã kết thúc!', 'info')" class="flex-1 py-3.5 bg-slate-200 text-slate-400 font-black text-xs rounded-xl flex items-center justify-center gap-2 uppercase cursor-not-allowed border border-white/20 text-center"><span class="material-symbols-outlined text-sm">lock</span> ĐÃ KHÓA</div>`;
+                } else {
+                    voteBtn = `<div onclick="openVoteModal('${escapeHtml(c.teamName || c.members || c.name || nSbd)}', '${escapeHtml(nSbd)}', 'vote')" class="flex-1 py-3.5 bg-primary text-white font-black text-xs rounded-xl flex items-center justify-center gap-2 uppercase hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20 text-center cursor-pointer">BÌNH CHỌN</div>`;
+                    predictBtn = `<div onclick="openVoteModal('${escapeHtml(c.teamName || c.members || c.name || nSbd)}', '${escapeHtml(nSbd)}', 'predict')" class="flex-1 py-3.5 bg-white text-navy border-2 border-navy font-black text-xs rounded-xl flex items-center justify-center gap-2 uppercase hover:scale-105 active:scale-95 transition-all shadow-lg shadow-navy/10 text-center cursor-pointer">DỰ ĐOÁN</div>`;
+                }
+
+                const team = (c.teamName || "").trim();
+                const membersRaw = (c.members || c.name || "").trim();
+
+                let displayTitle = "";
+                let memberList = [];
+
+                if (team && membersRaw) {
+                    displayTitle = team;
+                    memberList = membersRaw.split(/[,;\n]+/).map(m => m.trim()).filter(m => m !== "");
+                } else if (!team && membersRaw) {
+                    if (membersRaw.includes(',') || membersRaw.includes(';') || membersRaw.includes('\n')) {
+                        displayTitle = nSbd;
+                        memberList = membersRaw.split(/[,;\n]+/).map(m => m.trim()).filter(m => m !== "");
+                    } else {
+                        displayTitle = membersRaw;
+                    }
+                } else if (team && !membersRaw) {
+                    if (team.includes(',') || team.includes(';') || team.includes('\n')) {
+                        displayTitle = nSbd;
+                        memberList = team.split(/[,;\n]+/).map(m => m.trim()).filter(m => m !== "");
+                    } else {
+                        displayTitle = team;
+                    }
+                } else {
+                    displayTitle = nSbd;
+                }
+
+                return `
+            <div id="contestant-card-${escapeHtml(nSbd)}" class="contestant-card group relative bg-white border border-slate-200 shadow-md rounded-[2.5rem] overflow-hidden flex flex-col hover:shadow-2xl transition-all duration-500 text-left text-navy">
+                <div class="aspect-[4/3] overflow-hidden relative text-left group/img">
+                    ${imgCountIndicator}
+                    <div class="absolute top-5 right-5 z-20 bg-white/95 backdrop-blur-md px-4 py-1.5 rounded-full border border-slate-200 text-right shadow-xl"><span class="text-xs font-black text-navy tracking-widest uppercase">${escapeHtml(c.sbd)}</span></div>
+                    
+                    <div class="absolute inset-0 cursor-pointer z-10" onclick="openLightbox('${escapeHtml(rawImgStr)}')">
+                        <div class="absolute inset-0 bg-black/0 group-hover/img:bg-black/30 transition-all duration-300 flex items-center justify-center opacity-0 group-hover/img:opacity-100">
+                            <div class="px-5 py-2.5 bg-black/70 backdrop-blur-md flex items-center justify-center gap-2 rounded-full border border-white/30 transform translate-y-3 group-hover/img:translate-y-0 transition-all duration-300 shadow-2xl text-white">
+                                <span class="material-symbols-outlined text-lg">zoom_in</span>
+                                <span class="text-xs font-black uppercase tracking-wider">Phóng to ảnh</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <img alt="${sName}" class="cover-img w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-500" loading="lazy" decoding="async" src="${firstImg}"/>
+                    
+                    <div class="absolute inset-x-0 bottom-6 px-5 z-30 flex gap-2.5 text-center">${voteBtn}${predictBtn}</div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-navy/90 via-navy/20 to-transparent opacity-70 pointer-events-none text-left"></div>
+                </div>
+                <div class="p-8 text-left">
+                    <div class="flex justify-between items-start gap-4">
+                        <div class="text-left text-navy">
+                            <h3 class="text-xl font-black leading-tight text-navy uppercase mb-3">${escapeHtml(displayTitle)}</h3>
+                            <div class="flex flex-col gap-1.5 mb-6">
+                                ${memberList.map(m => `
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
+                                        <span class="text-[16px] font-bold text-navy/60 leading-tight">${escapeHtml(m)}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <div class="px-2.5 py-1 bg-slate-50 rounded-md">
+                                    <p class="text-navy/50 font-bold text-[10px] uppercase tracking-wider">Lớp ${escapeHtml(c.class)}</p>
+                                </div>
+                                <div class="px-2.5 py-1 bg-slate-50 rounded-md">
+                                    <p class="text-navy/50 font-bold text-[10px] uppercase tracking-wider">${escapeHtml(c.city)}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="text-3xl font-black text-primary block leading-none text-primary">${votes.toLocaleString()}</span>
+                            <span class="text-[10px] text-navy/40 font-black uppercase tracking-widest mt-1 block text-navy/40">Bình Chọn</span>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+            }).join('');
+        }
+
+        // --- 5. REPORT HEIGHT FOR DYNAMIC IFRAME RESIZING ---
+        function reportHeight() {
+            const height = document.body.scrollHeight;
+            window.parent.postMessage({ type: 'resize', height: height }, '*');
+        }
+
+        // Run height calculations dynamically when layout changes
+        const resizeObserver = new ResizeObserver(entries => {
+            reportHeight();
+        });
+
+        // Wait for fonts & DOM load, then initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchContestants();
+            resizeObserver.observe(document.body);
+            // Recheck height periodically for image rendering or lightbox triggers
+            setInterval(reportHeight, 500);
+        });
+
+        window.addEventListener('load', reportHeight);
+    </script>
+</body>
+
+</html>
