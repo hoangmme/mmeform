@@ -1214,3 +1214,13 @@ body.mme-editor-split .mme-editor-save {
   width: 16px;
   height: 16px;
 }
+
+/* Trạng thái lead trên danh sách Dữ liệu gửi */
+.column-mme_status { width: 130px; }
+.mme-lead-status { min-height: 28px; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 0 26px 0 10px; border-color: #cbd5e1; }
+.mme-lead-status--new { background-color: #eff6ff; color: #1d4ed8; border-color: #93c5fd; }
+.mme-lead-status--contacted { background-color: #fefce8; color: #a16207; border-color: #fde047; }
+.mme-lead-status--qualified { background-color: #f5f3ff; color: #6d28d9; border-color: #c4b5fd; }
+.mme-lead-status--won { background-color: #ecfdf5; color: #047857; border-color: #6ee7b7; }
+.mme-lead-status--lost { background-color: #f8fafc; color: #64748b; }
+.mme-lead-status--spam { background-color: #fef2f2; color: #b91c1c; border-color: #fca5a5; }

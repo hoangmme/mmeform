@@ -85,12 +85,51 @@
     status.textContent = message;
   }
 
+  /* Chữ hệ thống theo ngôn ngữ form (data-i18n do PHP in ra); thiếu thì dùng tiếng Việt */
+
+  var DEFAULT_I18N = {
+    please_choose: "Vui lòng chọn %s.",
+    please_enter: "Vui lòng nhập %s.",
+    please_accept: "Vui lòng đánh dấu đồng ý.",
+    this_info: "thông tin này",
+    bad_email: "Email chưa đúng, ví dụ: ten@congty.vn.",
+    bad_phone: "Số điện thoại chưa đúng, vui lòng kiểm tra lại.",
+    bad_url: "Đường dẫn chưa đúng, ví dụ: https://drive.google.com/...",
+    invalid: "Thông tin chưa hợp lệ, vui lòng kiểm tra lại.",
+    sending: "Đang gửi...",
+    send_failed: "Không thể gửi form. Vui lòng thử lại.",
+    timeout: "Máy chủ phản hồi quá lâu, vui lòng thử lại.",
+    captcha: "Vui lòng hoàn tất bước kiểm tra chống spam.",
+  };
+
+  function i18n(node) {
+    var form = node && node.closest ? node.closest("form.mme-form") : null;
+    if (!form) return DEFAULT_I18N;
+    if (!form._mmeI18n) {
+      var parsed = {};
+      try { parsed = JSON.parse(form.dataset.i18n || "{}"); } catch (error) {}
+      form._mmeI18n = Object.assign({}, DEFAULT_I18N, parsed);
+    }
+    return form._mmeI18n;
+  }
+
+  function t(node, key, arg) {
+    var text = i18n(node)[key] || DEFAULT_I18N[key] || "";
+    return arg !== undefined ? text.replace("%s", arg) : text;
+  }
+
   /* Kiểm tra từng ô và báo lỗi ngay dưới ô (thay bong bóng mặc định của trình duyệt) */
 
   function fieldLabel(field) {
     var label = field.querySelector(":scope > label");
     var text = label ? label.textContent.replace("*", "").trim() : "";
-    return text ? text.charAt(0).toLocaleLowerCase("vi") + text.slice(1) : "thông tin này";
+    var form = field.closest("form.mme-form");
+    var lang = (form && form.dataset.lang) || "vi";
+    if (!text) return t(field, "this_info");
+    // Tiếng Anh / tiếng Việt viết thường chữ đầu trong câu báo lỗi; tiếng Hàn giữ nguyên
+    // Nhãn một từ thường là tên riêng / tên kênh (Zalo, Email): giữ nguyên chữ hoa
+    if (lang === "ko" || !/\s/.test(text)) return text;
+    return text.charAt(0).toLocaleLowerCase(lang || "vi") + text.slice(1);
   }
 
   function fieldControls(field) {
@@ -128,28 +167,59 @@
     if (!controls.length) return "";
     var first = controls[0];
 
-    if (first.type === "radio") {
-      var required = controls.some(function (c) { return c.required; });
+    if (field.classList.contains("mme-field-consent")) {
+      return first.required && !first.checked ? t(field, "please_accept") : "";
+    }
+
+    if (first.type === "radio" || first.type === "checkbox") {
+      var group = field.querySelector(".mme-radio-group");
+      var required = controls.some(function (c) { return c.required; }) || !!(group && group.dataset.required);
       var checked = controls.some(function (c) { return c.checked; });
-      return required && !checked ? "Vui lòng chọn " + fieldLabel(field) + "." : "";
+      return required && !checked ? t(field, "please_choose", fieldLabel(field)) : "";
     }
 
     var value = first.value.trim();
     if (first.required && !value) {
-      return (first.tagName === "SELECT" ? "Vui lòng chọn " : "Vui lòng nhập ") + fieldLabel(field) + ".";
+      return t(field, first.tagName === "SELECT" || first.type === "date" || first.type === "time" ? "please_choose" : "please_enter", fieldLabel(field));
     }
     if (!value) return "";
     if (first.type === "email" && first.validity && first.validity.typeMismatch) {
-      return "Email chưa đúng, ví dụ: ten@congty.vn.";
+      return t(field, "bad_email");
+    }
+    if (first.type === "url" && first.validity && first.validity.typeMismatch) {
+      return t(field, "bad_url");
     }
     if (first.type === "tel") {
       // isValidNumber() trả về null khi thư viện utils chưa tải xong: khi đó không chặn khách
       var instance = itiInstances.find(function (item) { return item.input === first; });
       if (instance && instance.iti.isValidNumber() === false) {
-        return "Số điện thoại chưa đúng, vui lòng kiểm tra lại.";
+        return t(field, "bad_phone");
       }
     }
-    return first.validity && !first.validity.valid ? "Thông tin chưa hợp lệ, vui lòng kiểm tra lại." : "";
+    return first.validity && !first.validity.valid ? t(field, "invalid") : "";
+  }
+
+  /** Các ô "ít nhất một" (data-require-any="phone,zalo,email") → danh sách .mme-form-field tương ứng. */
+  function requireAnyFields(form) {
+    var names = String(form.dataset.requireAny || "").split(",").map(function (n) { return n.trim(); }).filter(Boolean);
+    return names.map(function (name) {
+      var control = form.querySelector('[name="fields[' + name.replace(/"/g, "") + ']"]');
+      return control ? control.closest(".mme-form-field") : null;
+    }).filter(Boolean);
+  }
+
+  function requireAnyMessage(form) {
+    var group = requireAnyFields(form);
+    if (!group.length) return "";
+    var filled = group.some(function (field) {
+      return fieldControls(field).some(function (c) { return c.value.trim() !== ""; });
+    });
+    if (filled) return "";
+    var labels = group.map(function (field) {
+      var label = field.querySelector(":scope > label");
+      return label ? label.textContent.replace("*", "").trim() : "";
+    }).filter(Boolean);
+    return t(form, "require_any", labels.join(t(form, "or") || ", "));
   }
 
   /** Báo lỗi mọi ô sai; trả về ô sai đầu tiên (hoặc null). */
@@ -160,6 +230,12 @@
       setFieldError(field, message);
       if (message && !firstInvalid) firstInvalid = field;
     });
+    var anyMessage = requireAnyMessage(form);
+    var group = requireAnyFields(form);
+    if (anyMessage && group.length) {
+      setFieldError(group[0], anyMessage);
+      if (!firstInvalid) firstInvalid = group[0];
+    }
     return firstInvalid;
   }
 
@@ -168,6 +244,11 @@
       var field = event.target.closest && event.target.closest(".mme-form-field");
       if (field && field.classList.contains("has-error")) {
         setFieldError(field, fieldMessage(field, itiInstances));
+      }
+      // Điền 1 ô trong nhóm "ít nhất một" thì gỡ lỗi nhóm ở ô đầu
+      var group = requireAnyFields(form);
+      if (field && group.indexOf(field) !== -1 && !requireAnyMessage(form) && !fieldMessage(group[0], itiInstances)) {
+        setFieldError(group[0], "");
       }
     }
     form.addEventListener("input", recheck);
@@ -211,7 +292,8 @@
     if (!Array.isArray(values)) return false;
     values.forEach(function (pair) {
       form.querySelectorAll('[name="' + String(pair[0]).replace(/"/g, "") + '"]').forEach(function (control) {
-        if (control.type === "radio" || control.type === "checkbox") control.checked = control.value === pair[1];
+        if (control.type === "checkbox") { if (control.value === pair[1]) control.checked = true; }
+        else if (control.type === "radio") control.checked = control.value === pair[1];
         else control.value = pair[1];
       });
     });
@@ -331,11 +413,16 @@
       submit.disabled = true;
       form.classList.add("is-submitting");
       var who = identity && identity.profile && identity.profile.name ? identity.profile.name + " · " : "";
-      showStatus(status, "", identity ? "Đã xác minh " + who + "đang gửi..." : "Đang gửi...");
+      showStatus(status, "", identity ? "Đã xác minh " + who + "đang gửi..." : t(form, "sending"));
 
       var formData = new FormData(form);
       var values = {};
       formData.forEach(function (value, key) {
+        var multi = key.match(/^fields\[([^\]]+)\]\[\]$/);
+        if (multi) {
+          (values[multi[1]] = Array.isArray(values[multi[1]]) ? values[multi[1]] : []).push(String(value));
+          return;
+        }
         var match = key.match(/^fields\[([^\]]+)\]$/);
         if (match) values[match[1]] = String(value);
       });
@@ -347,6 +434,8 @@
         started_at: Number(startedInput.value),
         website: formData.get("website") || "",
         mmeauth_token: identity ? identity.token : "",
+        turnstile_token: String(formData.get("cf-turnstile-response") || ""),
+        lang: form.dataset.lang || "",
         attribution: attribution(currentInput.value || sourceUrl),
       };
 
@@ -366,7 +455,7 @@
         if (!response.ok) {
           // Token hỏng / đã dùng / hết hạn: lần bấm sau sẽ mở xác minh lại
           if (auth && data.data && data.data.auth_required) auth.reset();
-          throw new Error(data.message || "Không thể gửi form.");
+          throw new Error(data.message || t(form, "send_failed"));
         }
 
         showStatus(status, "is-success", data.message || status.dataset.success);
@@ -385,11 +474,16 @@
         });
       } catch (error) {
         var message = error && error.name === "AbortError"
-          ? "Máy chủ phản hồi quá lâu, vui lòng thử lại."
-          : (error instanceof Error ? error.message : "Không thể gửi form. Vui lòng thử lại.");
+          ? t(form, "timeout")
+          : (error instanceof Error ? error.message : t(form, "send_failed"));
         showStatus(status, "is-error", message);
         emitTracking("mme_form_submit_error", Object.assign({ form_id: formId }, sourceParts(currentInput.value || sourceUrl)));
       } finally {
+        // Mã Turnstile chỉ dùng được 1 lần: lấy mã mới cho lần gửi sau
+        var widget = form.querySelector(".cf-turnstile");
+        if (widget && window.turnstile) {
+          try { window.turnstile.reset(widget); } catch (resetError) {}
+        }
         if (timeout) clearTimeout(timeout);
         submit.disabled = false;
         form.classList.remove("is-submitting");
@@ -427,6 +521,14 @@
         if (control) control.focus({ preventScroll: true });
         resizeParent(formId);
         return;
+      }
+      if (form.querySelector(".cf-turnstile") && !form.dataset.preview) {
+        var tokenInput = form.querySelector('[name="cf-turnstile-response"]');
+        if (!tokenInput || !tokenInput.value) {
+          showStatus(status, "is-error", t(form, "captcha"));
+          resizeParent(formId);
+          return;
+        }
       }
       itiInstances.forEach(function (instance) {
         if (instance.iti.isValidNumber()) {

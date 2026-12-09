@@ -7,6 +7,31 @@ if (!defined('ABSPATH')) {
 if (!class_exists('MME_Form_Plugin')) {
 final class MME_Form_Plugin
 {
+    /** Kiểu trường hỗ trợ. checkbox = chọn nhiều; consent = 1 ô đồng ý (nhãn nhận liên kết dạng [chữ](url)). */
+    /** Trạng thái xử lý lead (meta _mme_lead_status trên submission; trống = Mới). */
+    public const LEAD_STATUSES = array(
+        'new' => 'Mới',
+        'contacted' => 'Đã liên hệ',
+        'qualified' => 'Tiềm năng',
+        'won' => 'Đã chốt',
+        'lost' => 'Không chốt',
+        'spam' => 'Spam / ảo',
+    );
+
+    public static function lead_status(int $submission_id): string
+    {
+        $status = (string) get_post_meta($submission_id, '_mme_lead_status', true);
+        return isset(self::LEAD_STATUSES[$status]) ? $status : 'new';
+    }
+
+    /** Nhãn trường dạng chữ thuần: bỏ cú pháp liên kết [chữ](url) của ô đồng ý (dùng cho email, CSV, xem nhanh). */
+    public static function plain_label(string $label): string
+    {
+        return (string) preg_replace('/\[([^\]]+)\]\([^)]*\)/', '$1', $label);
+    }
+
+    public const FIELD_TYPES = array('text', 'email', 'tel', 'number', 'url', 'date', 'time', 'textarea', 'select', 'radio', 'checkbox', 'consent');
+
     private static ?MME_Form_Plugin $instance = null;
 
     public static function instance(): MME_Form_Plugin
@@ -269,7 +294,7 @@ final class MME_Form_Plugin
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?php echo esc_html(get_the_title($form_id)); ?> - Preview</title>
-    <link rel="stylesheet" href="<?php echo esc_url(MME_FORM_URL . 'assets/public.css?ver=' . MME_FORM_VERSION); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url(MME_FORM_URL . 'assets/public.css?ver=' . MME_FORM_VERSION . '.' . (int) @filemtime(MME_FORM_DIR . 'assets/public.css')); ?>">
     <style>
         body.mme-form-embed-page {
             margin: 0;
@@ -371,7 +396,7 @@ final class MME_Form_Plugin
 <?php if (MME_Form_MMeAuth::is_enabled($embed_settings) && empty($render_args['preview'])) : ?>
 <script src="<?php echo esc_url(MME_Form_MMeAuth::sdk_url($embed_settings)); ?>"></script>
 <?php endif; ?>
-<script src="<?php echo esc_url(MME_FORM_URL . 'assets/public.js?ver=' . MME_FORM_VERSION); ?>"></script>
+<script src="<?php echo esc_url(MME_FORM_URL . 'assets/public.js?ver=' . MME_FORM_VERSION . '.' . (int) @filemtime(MME_FORM_DIR . 'assets/public.js')); ?>"></script>
 </body>
 </html><?php
         exit;
@@ -440,6 +465,11 @@ final class MME_Form_Plugin
             'tiktok_url' => '',
             'youtube_url' => '',
             'mmeauth_enabled' => 'no',
+            'form_language' => 'auto',
+            'require_any' => '',
+            'notify_enabled' => 'no',
+            'notify_emails' => '',
+            'turnstile_enabled' => 'no',
             'chatbot_enabled' => 'no',
             'chatbot_base_url' => 'https://chat.mme.vn',
             'chatbot_tenant' => 'mme',
@@ -460,7 +490,7 @@ final class MME_Form_Plugin
     /** Khoá tích hợp dùng chung cho mọi form: form để trống thì lấy giá trị ở trang Tích hợp chung. */
     public static function global_setting_keys(): array
     {
-        return array('mmeauth_url', 'mmeauth_site_key', 'webhook_url', 'webhook_secret', 'twenty_base_url', 'twenty_api_key', 'pancake_workspace_id', 'pancake_api_key');
+        return array('mmeauth_url', 'mmeauth_site_key', 'notify_emails', 'turnstile_site_key', 'turnstile_secret', 'webhook_url', 'webhook_secret', 'twenty_base_url', 'twenty_api_key', 'pancake_workspace_id', 'pancake_api_key');
     }
 
     public static function global_settings(): array

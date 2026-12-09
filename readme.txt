@@ -3,7 +3,7 @@ Contributors: mme
 Tags: forms, crm, chatbot, webhook, google sheets, twenty
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.9.3
+Stable tag: 0.10.0
 License: GPLv2 or later
 
 Compact WordPress form builder with external embeds, URL attribution, MME Chatbot, Google Sheets webhooks, Twenty CRM and Pancake CRM sync, and Zalo phone verification (MMeAuth).
@@ -20,6 +20,16 @@ Compact WordPress form builder with external embeds, URL attribution, MME Chatbo
 Updates come from github.com/hoangmme/mmeform (branch main) through the normal WordPress update screen. To release: raise "Version" and MME_FORM_VERSION in mme-form.php, add a changelog entry below, push to main.
 
 == Changelog ==
+
+= 0.10.0 =
+* Kiểu trường mới: chọn nhiều (ô tích), ô đồng ý (nhãn nhận liên kết dạng [chữ](url)), số, đường dẫn URL.
+* Tuỳ chọn "bắt buộc ít nhất 1 trong các ô" (ví dụ SĐT / Zalo / Email).
+* Email báo lead tới nhiều địa chỉ (wp_mail, Reply-To là email khách); mặc định chung ở trang Tích hợp chung.
+* Cloudflare Turnstile cho từng form (site key / secret ở Tích hợp chung).
+* Trạng thái lead (Mới, Đã liên hệ, Tiềm năng, Đã chốt, Không chốt, Spam) đổi ngay trên danh sách Dữ liệu gửi, lọc theo trạng thái, có cột trong CSV.
+* Báo lỗi, chữ hệ thống theo ngôn ngữ form: Tiếng Việt, English, 한국어 (hoặc tự theo ngôn ngữ trang).
+* Email / webhook / CRM gửi qua WP-Cron thay vì chạy tiếp sau fastcgi_finish_request(): với nginx keepalive (WordOps), request kế tiếp có thể phải chờ tiến trình đang gửi.
+* Link public.css / public.js kèm thời gian sửa file để CDN không giữ bản cũ.
 
 = 0.9.3 =
 * Modal Zalo khi đăng nhập ghi "Đăng nhập / Đăng ký bằng Zalo" (trước ghi "Liên kết tài khoản Zalo"), nói rõ lần đầu xác nhận sẽ tự tạo tài khoản.

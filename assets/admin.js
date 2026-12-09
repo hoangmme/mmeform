@@ -49,8 +49,12 @@
       ["textarea", "Đoạn văn"],
       ["select", "Danh sách chọn"],
       ["radio", "Chọn một (nút)"],
+      ["checkbox", "Chọn nhiều (ô tích)"],
+      ["consent", "Ô đồng ý"],
       ["date", "Ngày"],
       ["time", "Giờ"],
+      ["number", "Số"],
+      ["url", "Đường dẫn (URL)"],
     ];
 
     function makeSelect(className, options, value, label) {
@@ -142,9 +146,9 @@
       row.appendChild(bodyRow);
 
       function updateDetailsVisibility() {
-        var needsOptions = typeSelect.value === "select" || typeSelect.value === "radio";
+        var needsOptions = ["select", "radio", "checkbox"].indexOf(typeSelect.value) !== -1;
         optionsWrap.hidden = !needsOptions;
-        placeholderWrap.hidden = typeSelect.value === "radio" || typeSelect.value === "date" || typeSelect.value === "time";
+        placeholderWrap.hidden = ["radio", "checkbox", "consent", "date", "time"].indexOf(typeSelect.value) !== -1;
         row.dataset.type = typeSelect.value;
       }
 
@@ -791,6 +795,37 @@
           btn.disabled = false;
           btn.textContent = "Gửi lại tích hợp lỗi";
         });
+    });
+  });
+
+  // Đổi trạng thái lead ngay trên danh sách Dữ liệu gửi
+  ready(function () {
+    document.addEventListener("change", function (e) {
+      var select = e.target.closest && e.target.closest(".mme-lead-status");
+      if (!select) return;
+      var previous = select.dataset.current || select.className.replace(/.*mme-lead-status--(\w+).*/, "$1");
+      var body = new URLSearchParams();
+      body.append("action", "mme_submission_status");
+      body.append("id", select.dataset.id);
+      body.append("status", select.value);
+      body.append("nonce", (window.mme_form_admin_data && window.mme_form_admin_data.nonce) || "");
+      select.disabled = true;
+      fetch((window.mme_form_admin_data && window.mme_form_admin_data.ajax_url) || "/wp-admin/admin-ajax.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+        body: body.toString(),
+      })
+        .then(function (res) { return res.json(); })
+        .then(function (res) {
+          if (!res.success) throw new Error(res.data || "Không lưu được trạng thái.");
+          select.className = "mme-lead-status mme-lead-status--" + res.data.status;
+          select.dataset.current = res.data.status;
+        })
+        .catch(function (err) {
+          alert(err.message || "Lỗi kết nối máy chủ.");
+          select.value = previous;
+        })
+        .finally(function () { select.disabled = false; });
     });
   });
 

@@ -3,7 +3,7 @@
  * Plugin Name: MME Form
  * Plugin URI: https://mme.vn
  * Description: Compact form builder with external embeds, source URL tracking, chatbot, Google Sheets webhooks, and Twenty CRM sync.
- * Version: 0.9.3
+ * Version: 0.10.0
  * Author: MME
  * Text Domain: mme-form
  * Requires at least: 6.4
@@ -38,10 +38,10 @@ if (defined('MME_FORM_BOOTSTRAPPED')) {
 define('MME_FORM_BOOTSTRAPPED', true);
 
 if (!defined('MME_FORM_VERSION')) {
-    define('MME_FORM_VERSION', '0.9.3');
+    define('MME_FORM_VERSION', '0.10.0');
 }
 if (!defined('MME_FORM_BUILD_TIME')) {
-    define('MME_FORM_BUILD_TIME', '2026-11-14 12:00:00');
+    define('MME_FORM_BUILD_TIME', '2026-12-09 20:00:00');
 }
 if (!defined('MME_FORM_FILE')) {
     define('MME_FORM_FILE', __FILE__);
@@ -53,6 +53,7 @@ if (!defined('MME_FORM_URL')) {
     define('MME_FORM_URL', plugin_dir_url(__FILE__));
 }
 
+require_once MME_FORM_DIR . 'includes/class-mme-form-i18n.php';
 require_once MME_FORM_DIR . 'includes/class-mme-form-renderer.php';
 require_once MME_FORM_DIR . 'includes/class-mme-form-mmeauth.php';
 require_once MME_FORM_DIR . 'includes/class-mme-form-login.php';

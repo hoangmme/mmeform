@@ -397,7 +397,7 @@
   height: 100%;
 }
 
-.mme-form-field input:not([type="radio"]),
+.mme-form-field input:not([type="radio"], [type="checkbox"]),
 .mme-form-field textarea,
 .mme-form-field select {
   width: 100%;
@@ -429,13 +429,13 @@
   opacity: 1;
 }
 
-.mme-form-field input:not([type="radio"]):hover,
+.mme-form-field input:not([type="radio"], [type="checkbox"]):hover,
 .mme-form-field textarea:hover,
 .mme-form-field select:hover {
   background: #ffffff;
 }
 
-.mme-form-field input:not([type="radio"]),
+.mme-form-field input:not([type="radio"], [type="checkbox"]),
 .mme-form-field select {
   height: 48px;
   padding: 0 16px;
@@ -653,9 +653,75 @@
   transition: all 0.2s ease;
 }
 
-.mme-radio-option input[type="radio"]:checked+span {
+.mme-radio-option input[type="radio"]:checked+span,
+.mme-checkbox-option input[type="checkbox"]:checked+span {
   border-color: var(--mme-secondary);
   background: color-mix(in srgb, var(--mme-secondary) 5%, transparent);
+  color: var(--mme-field-label-color, #1e293b);
+}
+
+.mme-checkbox-option input[type="checkbox"]:checked+span::before {
+  content: "✓";
+  margin-right: 6px;
+  font-weight: 700;
+}
+
+.mme-radio-option input:focus-visible+span {
+  outline: 2px solid var(--mme-secondary);
+  outline-offset: 2px;
+}
+
+/* Ô đồng ý (chính sách, nhận tin): nhãn dài, ô tích bên trái */
+.mme-form-field.mme-field-consent > .mme-consent-option {
+  display: flex;
+  margin: 0;
+  text-transform: none;
+  letter-spacing: 0;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 400;
+  color: var(--mme-field-label-color, #1e293b);
+}
+
+.mme-form-field.mme-field-consent .mme-consent-option input {
+  appearance: auto;
+  -webkit-appearance: checkbox;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--mme-secondary);
+  cursor: pointer;
+}
+
+.mme-form-field.mme-field-consent .mme-consent-option span {
+  color: inherit;
+  font: inherit;
+}
+
+.mme-consent-option a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.mme-consent-option .mme-required {
+  color: #ef4444;
+  margin-left: 2px;
+}
+
+.mme-form-field.mme-field-consent + .mme-form-field.mme-field-consent {
+  margin-top: -8px;
+}
+
+.mme-turnstile {
+  margin: 4px 0 12px;
+  min-height: 65px;
 }
 
 .iti {
@@ -1174,7 +1240,7 @@
 
 @media (max-width: 639px) {
   /* Dưới 16px iPhone tự phóng to trang khi chạm vào ô nhập */
-  .mme-form-field input:not([type="radio"]),
+  .mme-form-field input:not([type="radio"], [type="checkbox"]),
   .mme-form-field textarea,
   .mme-form-field select {
     font-size: 16px;

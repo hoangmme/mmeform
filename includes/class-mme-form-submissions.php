@@ -19,7 +19,7 @@ final class MME_Form_Submissions
 
     private const MAX_DISPATCH_ATTEMPTS = 3;
 
-    /** @var int[] Submission chờ gửi tích hợp sau khi đã trả phản hồi cho khách. */
+    /** @var int[] Submission vừa lưu, cần gọi WP-Cron chạy tích hợp ngay sau request này. */
     private array $pending_dispatch = array();
 
     public function boot(): void
@@ -70,16 +70,29 @@ final class MME_Form_Submissions
             return new WP_REST_Response(array('success' => true), 200);
         }
 
+        $settings = MME_Form_Plugin::form_settings($form_id);
+        // Form "tự theo trang": REST chạy ở locale mặc định nên lấy ngôn ngữ trình duyệt gửi kèm
+        $lang = in_array($settings['form_language'] ?? 'auto', MME_Form_I18n::LANGUAGES, true)
+            ? $settings['form_language']
+            : (in_array($input['lang'] ?? '', MME_Form_I18n::LANGUAGES, true) ? $input['lang'] : 'vi');
+
         $started_at = isset($input['started_at']) && is_numeric($input['started_at'])
             ? absint($input['started_at'])
             : 0;
         $elapsed = (int) floor(microtime(true) * 1000) - $started_at;
         if (!$started_at || $elapsed < 1200) {
-            return new WP_Error('mme_form_too_fast', 'Vui lòng thử lại sau một chút.', array('status' => 429));
+            return new WP_Error('mme_form_too_fast', MME_Form_I18n::get($lang, 'too_fast'), array('status' => 429));
         }
 
         if (!$this->allow_request()) {
-            return new WP_Error('mme_form_rate_limit', 'Bạn đã gửi quá nhiều lần. Vui lòng thử lại sau.', array('status' => 429));
+            return new WP_Error('mme_form_rate_limit', MME_Form_I18n::get($lang, 'rate_limit'), array('status' => 429));
+        }
+
+        if (($settings['turnstile_enabled'] ?? 'no') === 'yes' && !empty($settings['turnstile_site_key']) && !empty($settings['turnstile_secret'])) {
+            $token = isset($input['turnstile_token']) && is_string($input['turnstile_token']) ? $input['turnstile_token'] : '';
+            if (!$this->verify_turnstile($token, (string) $settings['turnstile_secret'])) {
+                return new WP_Error('mme_form_captcha_failed', MME_Form_I18n::get($lang, $token === '' ? 'captcha' : 'captcha_failed'), array('status' => 400));
+            }
         }
 
         $fields = get_post_meta($form_id, '_mme_form_fields', true);
@@ -87,7 +100,6 @@ final class MME_Form_Submissions
         $raw_values = isset($input['fields']) && is_array($input['fields']) ? $input['fields'] : array();
         $values = array();
         $errors = array();
-        $settings = MME_Form_Plugin::form_settings($form_id);
         $auth_on = MME_Form_MMeAuth::is_enabled($settings);
         $covered = array();
 
@@ -104,6 +116,46 @@ final class MME_Form_Submissions
                 continue;
             }
             $type = sanitize_key($field['type'] ?? 'text');
+            $label = sanitize_text_field($field['label'] ?? $name);
+            if ($type === 'consent') {
+                // Nhãn ô đồng ý có thể chứa [chữ](url): bỏ phần url khi báo lỗi
+                $label = MME_Form_Plugin::plain_label($label);
+            }
+            $raw = $raw_values[$field_name] ?? ($raw_values[sanitize_key($field_name)] ?? null);
+
+            if ($type === 'checkbox') {
+                $options = array_map('sanitize_text_field', (array) ($field['options'] ?? array()));
+                $picked = array();
+                foreach ((array) $raw as $item) {
+                    if (!is_scalar($item)) {
+                        continue;
+                    }
+                    $item = sanitize_text_field($this->limit_string((string) $item, 500));
+                    if ($item === '') {
+                        continue;
+                    }
+                    if (!in_array($item, $options, true)) {
+                        $errors[$name] = sprintf(MME_Form_I18n::get($lang, 'invalid_value'), $label);
+                        continue;
+                    }
+                    $picked[$item] = true;
+                }
+                // Lưu dạng chuỗi "A, B" để webhook / CRM / CSV cũ đọc được như mọi trường khác
+                $values[$name] = implode(', ', array_keys($picked));
+                if (!empty($field['required']) && !$picked) {
+                    $errors[$name] = sprintf(MME_Form_I18n::get($lang, 'required'), $label);
+                }
+                continue;
+            }
+            if ($type === 'consent') {
+                $agreed = is_scalar($raw) && in_array((string) $raw, array('1', 'yes', 'on', 'true'), true);
+                $values[$name] = $agreed ? MME_Form_I18n::get($lang, 'yes') : '';
+                if (!empty($field['required']) && !$agreed) {
+                    $errors[$name] = sprintf(MME_Form_I18n::get($lang, 'required'), $label);
+                }
+                continue;
+            }
+
             $raw_value = '';
             if (isset($raw_values[$field_name]) && is_scalar($raw_values[$field_name])) {
                 $raw_value = (string) $raw_values[$field_name];
@@ -119,18 +171,47 @@ final class MME_Form_Submissions
                 $value = sanitize_text_field($raw_value);
             }
             if ($type === 'email' && $raw_value !== '' && !is_email($raw_value)) {
-                $errors[$name] = sprintf('%s không đúng định dạng email.', sanitize_text_field($field['label'] ?? $name));
+                $errors[$name] = sprintf(MME_Form_I18n::get($lang, 'invalid_email'), $label);
+            }
+            if ($type === 'url' && $value !== '') {
+                $value = esc_url_raw($value, array('http', 'https'));
+                if ($value === '') {
+                    $errors[$name] = sprintf(MME_Form_I18n::get($lang, 'invalid_value'), $label);
+                }
+            }
+            if ($type === 'number' && $value !== '' && !is_numeric($value)) {
+                $errors[$name] = sprintf(MME_Form_I18n::get($lang, 'invalid_value'), $label);
+            }
+            if ($type === 'date' && $value !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                $errors[$name] = sprintf(MME_Form_I18n::get($lang, 'invalid_value'), $label);
             }
             if (in_array($type, array('select', 'radio'), true)) {
                 $options = array_map('sanitize_text_field', (array) ($field['options'] ?? array()));
                 if ($value !== '' && !in_array($value, $options, true)) {
-                    $errors[$name] = sprintf('%s có giá trị không hợp lệ.', sanitize_text_field($field['label'] ?? $name));
+                    $errors[$name] = sprintf(MME_Form_I18n::get($lang, 'invalid_value'), $label);
                 }
             }
             if (!empty($field['required']) && $value === '') {
-                $errors[$name] = sprintf('%s là trường bắt buộc.', sanitize_text_field($field['label'] ?? $name));
+                $errors[$name] = sprintf(MME_Form_I18n::get($lang, 'required'), $label);
             }
             $values[$name] = $value;
+        }
+
+        // "Ít nhất một trong các ô" (ví dụ SĐT / Zalo / Email): mỗi ô không bắt buộc nhưng không được trống cả
+        $any_names = array_filter(array_map('trim', explode(',', (string) ($settings['require_any'] ?? ''))));
+        if ($any_names) {
+            $any_labels = array();
+            $any_filled = false;
+            foreach ($fields as $field) {
+                $fname = (string) ($field['name'] ?? '');
+                if (in_array($fname, $any_names, true)) {
+                    $any_labels[] = sanitize_text_field($field['label'] ?? $fname);
+                    $any_filled = $any_filled || (($values[$fname] ?? '') !== '');
+                }
+            }
+            if ($any_labels && !$any_filled) {
+                $errors['_require_any'] = sprintf(MME_Form_I18n::get($lang, 'require_any'), implode(MME_Form_I18n::get($lang, 'or'), $any_labels));
+            }
         }
 
         if ($errors) {
@@ -217,6 +298,7 @@ final class MME_Form_Submissions
             'attribution' => $attribution,
             'timestamp' => $timestamp,
             'started_at' => $input['started_at'] ?? '',
+            'lang' => $lang,
         );
 
         return $this->store_submission($form_id, $settings, $payload, $identity, $duplicate_key);
@@ -313,6 +395,7 @@ final class MME_Form_Submissions
 
         update_post_meta($submission_id, '_mme_submission_payload', $payload);
         update_post_meta($submission_id, '_mme_submission_form_id', $form_id);
+        update_post_meta($submission_id, '_mme_lead_status', 'new');
 
         if ($identity) {
             MME_Form_MMeAuth::mark_used($identity);
@@ -320,8 +403,7 @@ final class MME_Form_Submissions
         set_transient($duplicate_key, $event_id, 2 * MINUTE_IN_SECONDS);
 
         update_post_meta($submission_id, '_mme_submission_dispatch', array('status' => 'pending', 'attempts' => 0));
-        $runs_after_response = function_exists('fastcgi_finish_request');
-        wp_schedule_single_event($runs_after_response ? time() + MINUTE_IN_SECONDS : time(), 'mme_form_dispatch_integrations', array($submission_id));
+        wp_schedule_single_event(time(), 'mme_form_dispatch_integrations', array($submission_id));
         $this->pending_dispatch[] = (int) $submission_id;
 
         return new WP_REST_Response(array(
@@ -331,18 +413,21 @@ final class MME_Form_Submissions
         ), 201);
     }
 
-    /** Chạy sau khi phản hồi đã được gửi đi (PHP-FPM); không có FPM thì để WP-Cron xử lý. */
+    /**
+     * Gọi WP-Cron (request riêng, không chặn) để gửi email / tích hợp ngay.
+     * Không dùng fastcgi_finish_request() rồi gửi tiếp trong cùng tiến trình: nginx giữ kết nối keepalive tới
+     * PHP-FPM (WordOps mặc định) nên request kế tiếp có thể rơi vào đúng tiến trình đang bận gửi mail và phải chờ
+     * (đo trên staging: 60 giây khi sendmail chờ tên máy). Site tắt WP-Cron thì cron hệ thống sẽ chạy.
+     */
     public function flush_pending_dispatch(): void
     {
-        if (!$this->pending_dispatch || !function_exists('fastcgi_finish_request')) {
+        if (!$this->pending_dispatch) {
             return;
         }
-        fastcgi_finish_request();
-        ignore_user_abort(true);
-        foreach ($this->pending_dispatch as $submission_id) {
-            $this->dispatch_integrations($submission_id);
-        }
         $this->pending_dispatch = array();
+        if (!(defined('DISABLE_WP_CRON') && DISABLE_WP_CRON) && function_exists('spawn_cron')) {
+            spawn_cron();
+        }
     }
 
     /**
@@ -376,6 +461,7 @@ final class MME_Form_Submissions
         $form_id = absint($payload['form']['id'] ?? 0);
         $settings = MME_Form_Plugin::form_settings($form_id);
         $senders = array(
+            'email' => function () use ($form_id, $settings, $payload, $submission_id) { return $this->send_notification($form_id, $settings, $payload, $submission_id); },
             'webhook' => function () use ($settings, $payload) { return $this->send_webhook($settings, $payload); },
             'twenty' => function () use ($form_id, $settings, $payload) { return $this->send_twenty($form_id, $settings, $payload); },
             'pancake' => function () use ($settings, $payload) { return $this->send_pancake($settings, $payload); },
@@ -406,6 +492,29 @@ final class MME_Form_Submissions
         delete_option($lock);
 
         return $results;
+    }
+
+    /** Kiểm mã Cloudflare Turnstile với máy chủ Cloudflare (mã chỉ dùng 1 lần, hết hạn sau 5 phút). */
+    private function verify_turnstile(string $token, string $secret): bool
+    {
+        if ($token === '' || strlen($token) > 2048) {
+            return false;
+        }
+        $response = wp_remote_post('https://challenges.cloudflare.com/turnstile/v0/siteverify', array(
+            'timeout' => 10,
+            'body' => array(
+                'secret' => $secret,
+                'response' => $token,
+                'remoteip' => $this->client_ip(),
+            ),
+        ));
+        if (is_wp_error($response)) {
+            // Cloudflare không trả lời: cho qua để không mất lead, các lớp chống spam khác vẫn chạy
+            error_log('MME Form - Turnstile verify error: ' . $response->get_error_message());
+            return true;
+        }
+        $data = json_decode((string) wp_remote_retrieve_body($response), true);
+        return is_array($data) && !empty($data['success']);
     }
 
     private function allow_request(): bool
@@ -533,6 +642,77 @@ final class MME_Form_Submissions
             }
         }
         return false;
+    }
+
+    /** Danh sách email nhận báo lead: phân tách bằng dấu phẩy, chấm phẩy hoặc xuống dòng. */
+    public static function parse_emails(string $raw): array
+    {
+        $emails = array();
+        foreach (preg_split('/[\s,;]+/', $raw) as $email) {
+            $email = sanitize_email($email);
+            if ($email && is_email($email)) {
+                $emails[strtolower($email)] = $email;
+            }
+        }
+        return array_values($emails);
+    }
+
+    /** Email báo lead mới cho người quản lý (wp_mail: dùng SMTP nếu site đã cấu hình). */
+    private function send_notification(int $form_id, array $settings, array $payload, int $submission_id): array
+    {
+        $to = self::parse_emails((string) ($settings['notify_emails'] ?? ''));
+        if (($settings['notify_enabled'] ?? 'no') !== 'yes' || !$to) {
+            return array('success' => false, 'skipped' => true, 'reason' => 'Chưa bật email báo lead');
+        }
+
+        $labels = array();
+        foreach ((array) get_post_meta($form_id, '_mme_form_fields', true) as $field) {
+            if (!empty($field['name'])) {
+                $label = (string) ($field['label'] ?? $field['name']);
+                $labels[$field['name']] = MME_Form_Plugin::plain_label($label);
+            }
+        }
+        $contact = (array) ($payload['contact'] ?? array());
+        $form_title = (string) ($payload['form']['title'] ?? get_the_title($form_id));
+        $who = $contact['name'] ?: ($contact['phone'] ?: ($contact['email'] ?: 'Lead mới'));
+        $site = wp_specialchars_decode((string) get_bloginfo('name'), ENT_QUOTES);
+        $subject = sprintf('[%s] %s — %s', $site, $form_title, $who);
+
+        $rows = '';
+        foreach ((array) ($payload['fields'] ?? array()) as $key => $value) {
+            $value = is_array($value) ? implode(', ', $value) : (string) $value;
+            if ($value === '') {
+                continue;
+            }
+            $rows .= '<tr><th style="text-align:left;vertical-align:top;padding:6px 12px 6px 0;color:#555;font-weight:600;white-space:nowrap">' . esc_html($labels[$key] ?? $key) . '</th>'
+                . '<td style="padding:6px 0;white-space:pre-line">' . esc_html($value) . '</td></tr>';
+        }
+        $source = (string) ($payload['source']['url'] ?? '');
+        $utm = array_filter((array) ($payload['attribution'] ?? array()));
+        $meta = '<p style="color:#777;font-size:13px;margin:16px 0 0">Thời gian: ' . esc_html(wp_date('d/m/Y H:i', strtotime((string) ($payload['timestamp'] ?? 'now')))) . '<br>'
+            . ($source ? 'Trang gửi: <a href="' . esc_url($source) . '">' . esc_html($source) . '</a><br>' : '')
+            . ($utm ? 'UTM: ' . esc_html(http_build_query($utm, '', ' · ')) . '<br>' : '')
+            . '<a href="' . esc_url(admin_url('edit.php?post_type=mme_form_submission&mme_form_filter=' . $form_id)) . '">Xem trong Dữ liệu gửi</a></p>';
+        $body = '<div style="font-family:Arial,sans-serif;font-size:15px;color:#222;max-width:640px">'
+            . '<p style="margin:0 0 12px"><strong>' . esc_html($form_title) . '</strong> vừa nhận một lượt gửi mới.</p>'
+            . '<table cellspacing="0" cellpadding="0" style="border-collapse:collapse">' . $rows . '</table>' . $meta . '</div>';
+
+        $headers = array('Content-Type: text/html; charset=UTF-8');
+        if (!empty($contact['email']) && is_email($contact['email'])) {
+            $headers[] = 'Reply-To: ' . str_replace(array("\r", "\n", ',', ';'), '', ($contact['name'] ? $contact['name'] . ' ' : '')) . '<' . $contact['email'] . '>';
+        }
+
+        $error = '';
+        $catch = static function ($wp_error) use (&$error) {
+            $error = is_wp_error($wp_error) ? $wp_error->get_error_message() : 'wp_mail failed';
+        };
+        add_action('wp_mail_failed', $catch);
+        $sent = wp_mail($to, $subject, $body, $headers);
+        remove_action('wp_mail_failed', $catch);
+
+        return $sent
+            ? array('success' => true, 'to' => $to)
+            : array('success' => false, 'to' => $to, 'error' => $error ?: 'wp_mail trả về false');
     }
 
     private function send_webhook(array $settings, array $payload): array

@@ -36,6 +36,12 @@ final class MME_Form_Renderer
             }
         }
 
+        $lang = MME_Form_I18n::language($settings);
+        $turnstile_key = (($settings['turnstile_enabled'] ?? 'no') === 'yes' && empty($args['preview'])) ? (string) ($settings['turnstile_site_key'] ?? '') : '';
+        if ($turnstile_key && empty($args['embed'])) {
+            wp_enqueue_script('cf-turnstile', 'https://challenges.cloudflare.com/turnstile/v0/api.js', array(), null, true);
+        }
+
         $has_tel = false;
         foreach ($fields as $field) {
             if (isset($field['type']) && $field['type'] === 'tel') {
@@ -48,12 +54,12 @@ final class MME_Form_Renderer
         if (empty($args['embed'])) {
             static $assets_printed = false;
             if (!$assets_printed) {
-                $inline_assets .= '<link rel="stylesheet" href="' . esc_url(MME_FORM_URL . 'assets/public.css?ver=' . MME_FORM_VERSION) . '">';
+                $inline_assets .= '<link rel="stylesheet" href="' . esc_url(MME_FORM_URL . 'assets/public.css?ver=' . MME_FORM_VERSION . '.' . (int) @filemtime(MME_FORM_DIR . 'assets/public.css')) . '">';
                 if ($has_tel) {
                     $inline_assets .= '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/23.0.4/css/intlTelInput.css">';
                     wp_enqueue_script('intl-tel-input', 'https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/23.0.4/js/intlTelInput.min.js', array(), '23.0.4', true);
                 }
-                wp_enqueue_script('mme-form-public', MME_FORM_URL . 'assets/public.js', $has_tel ? array('intl-tel-input') : array(), MME_FORM_VERSION, true);
+                wp_enqueue_script('mme-form-public', MME_FORM_URL . 'assets/public.js', $has_tel ? array('intl-tel-input') : array(), MME_FORM_VERSION . '.' . (int) @filemtime(MME_FORM_DIR . 'assets/public.js'), true);
                 $assets_printed = true;
             }
         }
@@ -276,6 +282,10 @@ final class MME_Form_Renderer
                         <form
                             class="mme-form"
                             data-endpoint="<?php echo esc_url(rest_url('mme-form/v1/submit/' . $form_id)); ?>"
+                            data-lang="<?php echo esc_attr($lang); ?>"
+                            <?php if (!empty($settings['require_any'])) : ?>data-require-any="<?php echo esc_attr($settings['require_any']); ?>"<?php endif; ?>
+                            data-i18n="<?php echo esc_attr(wp_json_encode(MME_Form_I18n::strings($lang))); ?>"
+                            lang="<?php echo esc_attr($lang); ?>"
                             <?php if (!empty($args['preview'])) : ?>data-preview="1"<?php endif; ?>
                             <?php if ($mmeauth) : ?>data-mmeauth-url="<?php echo esc_url(MME_Form_MMeAuth::gateway_url($settings)); ?>" data-mmeauth-site="<?php echo esc_attr($settings['mmeauth_site_key']); ?>"<?php endif; ?>
                             novalidate
@@ -291,6 +301,10 @@ final class MME_Form_Renderer
                                     <?php echo self::render_field($field, $settings); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                 <?php endforeach; ?>
                             </div>
+
+                            <?php if ($turnstile_key) : ?>
+                                <div class="mme-turnstile cf-turnstile" data-sitekey="<?php echo esc_attr($turnstile_key); ?>" data-language="<?php echo esc_attr($lang); ?>" data-size="flexible"></div>
+                            <?php endif; ?>
 
                             <div class="mme-form-submit-wrap">
                                 <button class="mme-form-submit" type="submit">
@@ -336,6 +350,9 @@ final class MME_Form_Renderer
             </div>
             <?php endif; ?>
             
+            <?php if (!empty($args['embed']) && $turnstile_key) : ?>
+                <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+            <?php endif; ?>
             <?php if (!empty($args['embed']) && $has_tel) : ?>
                 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/23.0.4/css/intlTelInput.css">
                 <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/23.0.4/js/intlTelInput.min.js"></script>
@@ -348,8 +365,7 @@ final class MME_Form_Renderer
     private static function render_field(array $field, array $settings = array()): string
     {
         $type = sanitize_key($field['type'] ?? 'text');
-        $allowed = array('text', 'email', 'tel', 'date', 'time', 'textarea', 'select', 'radio');
-        if (!in_array($type, $allowed, true)) {
+        if (!in_array($type, MME_Form_Plugin::FIELD_TYPES, true)) {
             $type = 'text';
         }
 
@@ -362,6 +378,14 @@ final class MME_Form_Renderer
         $options = isset($field['options']) && is_array($field['options']) ? $field['options'] : array();
         $width_class = ($field['width'] ?? '100') === '50' ? 'mme-field-width-50' : 'mme-field-width-100';
         $id = wp_unique_id('mme-field-');
+
+        if ($type === 'consent') {
+            $raw_label = sanitize_text_field($field['label'] ?? '');
+            return '<div class="mme-form-field mme-field-consent mme-field-width-100"><label class="mme-consent-option" for="' . esc_attr($id) . '">'
+                . '<input id="' . esc_attr($id) . '" type="checkbox" name="fields[' . esc_attr($name) . ']" value="1"' . ($required ? ' required' : '') . '>'
+                . '<span>' . self::inline_links($raw_label) . ($required ? '<span class="mme-required" aria-hidden="true">*</span>' : '') . '</span>'
+                . '</label></div>';
+        }
 
         ob_start();
         ?>
@@ -380,7 +404,7 @@ final class MME_Form_Renderer
                         <?php echo self::icon('list'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                     </div>
                     <select id="<?php echo esc_attr($id); ?>" name="fields[<?php echo esc_attr($name); ?>]" <?php echo $required ? 'required' : ''; ?>>
-                        <option value=""><?php echo esc_html($placeholder ?: 'Chọn một phương án'); ?></option>
+                        <option value=""><?php echo esc_html($placeholder ?: MME_Form_I18n::get(MME_Form_I18n::language($settings), 'choose_one')); ?></option>
                         <?php foreach ($options as $option) : ?>
                             <option value="<?php echo esc_attr($option); ?>"><?php echo esc_html($option); ?></option>
                         <?php endforeach; ?>
@@ -398,6 +422,15 @@ final class MME_Form_Renderer
                         </label>
                     <?php endforeach; ?>
                 </div>
+            <?php elseif ($type === 'checkbox') : ?>
+                <div class="mme-radio-group mme-checkbox-group" id="<?php echo esc_attr($id); ?>" <?php echo $required ? 'data-required="1"' : ''; ?>>
+                    <?php foreach ($options as $option) : ?>
+                        <label class="mme-radio-option mme-checkbox-option">
+                            <input type="checkbox" name="fields[<?php echo esc_attr($name); ?>][]" value="<?php echo esc_attr($option); ?>">
+                            <span><?php echo esc_html($option); ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
 
             <?php else : ?>
                 <div class="mme-input-wrapper <?php echo $type !== 'tel' ? 'mme-has-icon' : ''; ?>">
@@ -406,17 +439,28 @@ final class MME_Form_Renderer
                             <?php 
                             $icon_name = 'user';
                             if ($type === 'email') $icon_name = 'mail';
+                            if ($type === 'url') $icon_name = 'link';
+                            if (in_array($type, array('date', 'time', 'number'), true)) $icon_name = 'list';
                             echo self::icon($icon_name); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped 
                             ?>
                         </div>
                     <?php endif; ?>
-                    <input id="<?php echo esc_attr($id); ?>" type="<?php echo esc_attr($type); ?>" name="fields[<?php echo esc_attr($name); ?>]" placeholder="<?php echo esc_attr($placeholder); ?>" <?php echo $required ? 'required' : ''; ?>>
+                    <input id="<?php echo esc_attr($id); ?>" type="<?php echo esc_attr($type); ?>" name="fields[<?php echo esc_attr($name); ?>]" placeholder="<?php echo esc_attr($placeholder); ?>" <?php echo $type === 'number' ? 'min="0" inputmode="numeric"' : ''; ?> <?php echo $required ? 'required' : ''; ?>>
                 </div>
 
             <?php endif; ?>
         </div>
         <?php
         return (string) ob_get_clean();
+    }
+
+    /** Nhãn ô đồng ý: escape toàn bộ rồi đổi [chữ](https://… hoặc /đường-dẫn) thành liên kết mở tab mới. */
+    private static function inline_links(string $text): string
+    {
+        $html = esc_html($text);
+        return (string) preg_replace_callback('/\[([^\]]+)\]\(((?:https?:\/\/|\/)[^)\s]*)\)/', static function ($m) {
+            return '<a href="' . esc_url(html_entity_decode($m[2])) . '" target="_blank" rel="noopener">' . $m[1] . '</a>';
+        }, $html);
     }
 
     private static function render_social_links(array $settings): string
@@ -484,7 +528,8 @@ final class MME_Form_Renderer
             'user' => '<path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>',
             'phone-input' => '<path d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>',
             'list' => '<path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>',
-            'chevron-down' => '<path d="M19 9l-7 7-7-7"/>'
+            'chevron-down' => '<path d="M19 9l-7 7-7-7"/>',
+            'link' => '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'
         );
         $path = $paths[$name] ?? $paths['check'];
 

@@ -31,6 +31,7 @@ final class MME_Form_Admin
         add_action('wp_ajax_mme_twenty_check_fields', array($this, 'ajax_twenty_check_fields'));
         add_action('wp_ajax_mme_submission_quick_view', array($this, 'ajax_submission_quick_view'));
         add_action('wp_ajax_mme_submission_retry', array($this, 'ajax_submission_retry'));
+        add_action('wp_ajax_mme_submission_status', array($this, 'ajax_submission_status'));
         add_action('restrict_manage_posts', array($this, 'render_submission_filters'), 10, 2);
         add_action('pre_get_posts', array($this, 'filter_submissions_query'));
         add_action('load-edit.php', array($this, 'maybe_export_submissions'));
@@ -288,6 +289,8 @@ final class MME_Form_Admin
                 <div class="mme-admin-span-2">
                     <?php $this->text_input('success_message', 'Thông báo khi gửi thành công', $settings['success_message']); ?>
                 </div>
+                <?php $this->text_input('require_any', 'Bắt buộc ít nhất 1 trong các ô (tên biến, cách nhau dấu phẩy)', $settings['require_any'] ?? ''); ?>
+                <?php $this->select_options('form_language', 'Ngôn ngữ báo lỗi của form', $settings['form_language'] ?? 'auto', array('auto' => 'Tự theo ngôn ngữ trang', 'vi' => 'Tiếng Việt', 'en' => 'English', 'ko' => '한국어')); ?>
             </div>
         </div>
 
@@ -386,6 +389,19 @@ final class MME_Form_Admin
             </div>
         </div>
 
+        <?php $ts_global = MME_Form_Plugin::global_settings(); ?>
+        <div class="mme-section">
+            <h3 class="mme-section__title">Cloudflare Turnstile</h3>
+            <?php $this->toggle('turnstile_enabled', 'Bật ô kiểm tra chống spam Cloudflare Turnstile (thường tự qua, không bắt khách giải đố)', $settings['turnstile_enabled'] ?? 'no'); ?>
+            <div class="mme-callout <?php echo ($ts_global['turnstile_site_key'] && $ts_global['turnstile_secret']) ? 'is-ok' : 'is-warn'; ?>">
+                <?php if ($ts_global['turnstile_site_key'] && $ts_global['turnstile_secret']) : ?>
+                    Turnstile site key: <code><?php echo esc_html($ts_global['turnstile_site_key']); ?></code> · <a href="<?php echo esc_url($settings_url); ?>">Tích hợp chung</a>
+                <?php else : ?>
+                    Chưa có Site key / Secret key Turnstile. Điền ở <a href="<?php echo esc_url($settings_url); ?>">Tích hợp chung</a>; khi chưa có, form không hiện ô kiểm tra.
+                <?php endif; ?>
+            </div>
+        </div>
+
         <div class="mme-section">
             <h3 class="mme-section__title">Nhận lead từ Mini App</h3>
             <p class="description">Đặt URL này làm <code>LEAD_WEBHOOK_URL</code> của gateway MMeAuth. Lead "Nhận tư vấn" sẽ vào Dữ liệu gửi và chạy tích hợp của form này.</p>
@@ -469,6 +485,18 @@ final class MME_Form_Admin
         <p class="description" style="margin: 4px 0 12px;">
             Ô URL / API key / Workspace để trống sẽ dùng giá trị ở <a href="<?php echo esc_url(admin_url('edit.php?post_type=mme_form&page=mme-form-settings')); ?>">Tích hợp chung</a> — chỉ cần bật tích hợp cho form này.
         </p>
+        <?php $global_notify = MME_Form_Plugin::global_settings()['notify_emails']; ?>
+        <div class="mme-integration-card">
+            <h3>Email báo lead</h3>
+            <?php $this->toggle('notify_enabled', 'Gửi email cho người quản lý khi có lượt gửi mới', $settings['notify_enabled'] ?? 'no'); ?>
+            <div class="mme-admin-grid">
+                <div class="mme-admin-span-2">
+                    <label class="mme-admin-field"><span>Email nhận (cách nhau bằng dấu phẩy)</span><input type="text" name="mme_settings[notify_emails]" value="<?php echo esc_attr($settings['notify_emails'] ?? ''); ?>" placeholder="<?php echo esc_attr($global_notify ? 'Để trống: dùng ' . $global_notify : 'info@congty.vn, ketoan@congty.vn'); ?>"></label>
+                </div>
+            </div>
+            <p class="description">Gửi bằng <code>wp_mail</code>: nên cài SMTP cho website để mail không vào spam. Email khách điền được đặt làm Reply-To.</p>
+        </div>
+
         <div class="mme-integration-card">
             <h3>MME Chatbot</h3>
             <?php $this->toggle('chatbot_enabled', 'Hiện nút chatbot trong form', $settings['chatbot_enabled']); ?>
@@ -670,7 +698,7 @@ function doPost(e) {
             if (is_array($raw_fields)) {
                 foreach ($raw_fields as $f) {
                     $name = $f['name'] ?? '';
-                    $label = $f['label'] ?? $name;
+                    $label = MME_Form_Plugin::plain_label((string) ($f['label'] ?? $name));
                     if ($name) {
                         $field_labels[$name] = $label;
                         $field_labels[sanitize_key($name)] = $label;
@@ -845,7 +873,7 @@ function doPost(e) {
                 </div>
                 <div style="display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px;">
                     <?php 
-                    $int_labels = array('webhook' => 'Google Sheets Webhook', 'pancake' => 'Pancake CRM', 'twenty' => 'Twenty CRM');
+                    $int_labels = array('email' => 'Email báo lead', 'webhook' => 'Google Sheets Webhook', 'pancake' => 'Pancake CRM', 'twenty' => 'Twenty CRM');
                     foreach ($int_labels as $int_k => $int_title) :
                         if (isset($integrations[$int_k])) :
                             $res = $integrations[$int_k];
@@ -972,6 +1000,37 @@ function doPost(e) {
         ));
     }
 
+    /** Đổi trạng thái lead ngay trên danh sách Dữ liệu gửi. */
+    public function ajax_submission_status(): void
+    {
+        check_ajax_referer('mme_form_admin_nonce', 'nonce');
+        $post_id = isset($_POST['id']) ? absint($_POST['id']) : 0;
+        $status = isset($_POST['status']) ? sanitize_key(wp_unslash($_POST['status'])) : '';
+        $post = $post_id ? get_post($post_id) : null;
+        if (!$post || $post->post_type !== 'mme_form_submission' || !current_user_can('edit_post', $post_id)) {
+            wp_send_json_error('Không có quyền hoặc submission không tồn tại.');
+        }
+        if (!isset(MME_Form_Plugin::LEAD_STATUSES[$status])) {
+            wp_send_json_error('Trạng thái không hợp lệ.');
+        }
+        update_post_meta($post_id, '_mme_lead_status', $status);
+        $log = get_post_meta($post_id, '_mme_lead_status_log', true);
+        $log = is_array($log) ? array_slice($log, -19) : array();
+        $log[] = array('status' => $status, 'user' => get_current_user_id(), 'time' => time());
+        update_post_meta($post_id, '_mme_lead_status_log', $log);
+        wp_send_json_success(array('status' => $status, 'label' => MME_Form_Plugin::LEAD_STATUSES[$status]));
+    }
+
+    private function status_select(int $post_id): string
+    {
+        $current = MME_Form_Plugin::lead_status($post_id);
+        $html = '<select class="mme-lead-status mme-lead-status--' . esc_attr($current) . '" data-id="' . esc_attr((string) $post_id) . '" aria-label="Trạng thái lead">';
+        foreach (MME_Form_Plugin::LEAD_STATUSES as $key => $label) {
+            $html .= '<option value="' . esc_attr($key) . '" ' . selected($current, $key, false) . '>' . esc_html($label) . '</option>';
+        }
+        return $html . '</select>';
+    }
+
     public function register_settings_page(): void
     {
         add_submenu_page('edit.php?post_type=mme_form', 'Tích hợp chung', 'Tích hợp chung', 'manage_options', 'mme-form-settings', array($this, 'render_settings_page'));
@@ -983,7 +1042,7 @@ function doPost(e) {
             return;
         }
         $global = MME_Form_Plugin::global_settings();
-        $secret_keys = array('webhook_secret', 'twenty_api_key', 'pancake_api_key');
+        $secret_keys = array('webhook_secret', 'twenty_api_key', 'pancake_api_key', 'turnstile_secret');
         $field = static function (string $key, string $label, string $type, string $help = '') use ($global, $secret_keys): void {
             $is_secret = in_array($key, $secret_keys, true);
             $value = $is_secret ? '' : (string) $global[$key];
@@ -1031,6 +1090,17 @@ function doPost(e) {
                     <tr><th scope="row"><label for="mme-login-redirect">Sau khi đăng nhập</label></th><td><input class="regular-text" id="mme-login-redirect" type="url" name="mme_login[redirect]" value="<?php echo esc_attr($login['redirect']); ?>" placeholder="Để trống: quay lại trang đang xem"></td></tr>
                 </table>
 
+                <h2>Email báo lead</h2>
+                <table class="form-table" role="presentation">
+                    <?php $field('notify_emails', 'Email nhận mặc định', 'text', 'Cách nhau bằng dấu phẩy. Form bật "Email báo lead" mà để trống ô email sẽ gửi tới đây.'); ?>
+                </table>
+
+                <h2>Cloudflare Turnstile</h2>
+                <table class="form-table" role="presentation">
+                    <?php $field('turnstile_site_key', 'Site key', 'text', 'Tạo widget ở Cloudflare → Turnstile, thêm tên miền <code>' . esc_html((string) wp_parse_url(home_url(), PHP_URL_HOST)) . '</code>. Bật cho từng form ở tab Chống spam.'); ?>
+                    <?php $field('turnstile_secret', 'Secret key', 'password'); ?>
+                </table>
+
                 <h2>Google Sheets / Webhook</h2>
                 <table class="form-table" role="presentation">
                     <?php $field('webhook_url', 'Webhook URL', 'url'); ?>
@@ -1070,8 +1140,10 @@ function doPost(e) {
             'webhook_url' => esc_url_raw($submitted['webhook_url'] ?? ''),
             'twenty_base_url' => esc_url_raw($submitted['twenty_base_url'] ?? ''),
             'pancake_workspace_id' => sanitize_text_field($submitted['pancake_workspace_id'] ?? ''),
+            'notify_emails' => implode(', ', MME_Form_Submissions::parse_emails((string) ($submitted['notify_emails'] ?? ''))),
+            'turnstile_site_key' => sanitize_text_field($submitted['turnstile_site_key'] ?? ''),
         );
-        foreach (array('webhook_secret', 'twenty_api_key', 'pancake_api_key') as $key) {
+        foreach (array('webhook_secret', 'twenty_api_key', 'pancake_api_key', 'turnstile_secret') as $key) {
             $new_value = sanitize_text_field($submitted[$key] ?? '');
             if (!empty($submitted[$key . '_clear'])) {
                 $settings[$key] = '';
@@ -1166,7 +1238,7 @@ function doPost(e) {
                     continue;
                 }
                 $type = sanitize_key($field['type'] ?? 'text');
-                if (!in_array($type, array('text', 'email', 'tel', 'date', 'time', 'textarea', 'select', 'radio'), true)) {
+                if (!in_array($type, MME_Form_Plugin::FIELD_TYPES, true)) {
                     $type = 'text';
                 }
                 $label = sanitize_text_field($field['label'] ?? 'Field ' . ($index + 1));
@@ -1237,7 +1309,12 @@ function doPost(e) {
         $settings['form_shadow'] = in_array(($submitted['form_shadow'] ?? ''), array('default', 'none', 'subtle', 'strong'), true) ? $submitted['form_shadow'] : 'default';
         $settings['font_family'] = in_array(($submitted['font_family'] ?? ''), array('system', 'inter', 'arial', 'georgia'), true) ? $submitted['font_family'] : 'system';
         $settings['trust_items'] = array_slice(array_values(array_filter(array_map('sanitize_text_field', preg_split('/\r\n|\r|\n/', (string) ($submitted['trust_items'] ?? ''))))), 0, 4);
-        foreach (array('chatbot_enabled', 'webhook_enabled', 'twenty_enabled', 'pancake_enabled', 'mmeauth_enabled') as $key) {
+        $settings['require_any'] = implode(',', array_filter(array_map(static function ($name) {
+            return trim(preg_replace('/\s+/', '_', sanitize_text_field($name)));
+        }, explode(',', (string) ($submitted['require_any'] ?? ($current['require_any'] ?? ''))))));
+        $settings['form_language'] = in_array($submitted['form_language'] ?? '', array('auto', 'vi', 'en', 'ko'), true) ? $submitted['form_language'] : ($current['form_language'] ?? 'auto');
+        $settings['notify_emails'] = implode(', ', MME_Form_Submissions::parse_emails((string) ($submitted['notify_emails'] ?? ($current['notify_emails'] ?? ''))));
+        foreach (array('chatbot_enabled', 'webhook_enabled', 'twenty_enabled', 'pancake_enabled', 'mmeauth_enabled', 'notify_enabled', 'turnstile_enabled') as $key) {
             $settings[$key] = ($submitted[$key] ?? 'no') === 'yes' ? 'yes' : 'no';
         }
         foreach (array('webhook_secret', 'twenty_api_key', 'pancake_api_key') as $key) {
@@ -1282,6 +1359,7 @@ function doPost(e) {
             'cb' => $columns['cb'] ?? '<input type="checkbox">',
             'title' => 'Submission',
             'mme_quick_view' => 'Xem nhanh',
+            'mme_status' => 'Trạng thái',
             'mme_form' => 'Form',
             'mme_contact' => 'Liên hệ',
             'mme_source' => 'Nguồn',
@@ -1296,6 +1374,8 @@ function doPost(e) {
             echo '<button type="button" class="button button-small mme-open-quick-view" data-id="' . esc_attr((string) $post_id) . '" style="display:inline-flex;align-items:center;gap:4px;color:#2563eb;border-color:#93c5fd;background:#eff6ff;font-weight:600;padding:2px 8px;">
                 <span class="dashicons dashicons-visibility" style="font-size:15px;width:15px;height:15px;margin-top:2px;"></span> Xem nhanh
             </button>';
+        } elseif ($column === 'mme_status') {
+            echo $this->status_select($post_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         } elseif ($column === 'mme_form') {
             $form_id = absint($payload['form']['id'] ?? 0);
             echo $form_id ? '<a href="' . esc_url(get_edit_post_link($form_id)) . '">' . esc_html($payload['form']['title'] ?? '#' . $form_id) . '</a>' : '—';
@@ -1322,6 +1402,13 @@ function doPost(e) {
             echo '<option value="' . esc_attr((string) $form->ID) . '" ' . selected($current, $form->ID, false) . '>' . esc_html($form->post_title ?: '#' . $form->ID) . '</option>';
         }
         echo '</select>';
+        $status_filter = isset($_GET['mme_status_filter']) ? sanitize_key(wp_unslash($_GET['mme_status_filter'])) : '';
+        echo ' <label class="screen-reader-text" for="mme-status-filter">Lọc theo trạng thái</label>';
+        echo '<select name="mme_status_filter" id="mme-status-filter"><option value="">Mọi trạng thái</option>';
+        foreach (MME_Form_Plugin::LEAD_STATUSES as $key => $label) {
+            echo '<option value="' . esc_attr($key) . '" ' . selected($status_filter, $key, false) . '>' . esc_html($label) . '</option>';
+        }
+        echo '</select>';
         if (current_user_can('edit_posts')) {
             wp_nonce_field('mme_export_csv', 'mme_csv_nonce', false);
             echo ' <button type="submit" name="mme_export_csv" value="1" class="button mme-export-btn"><span class="dashicons dashicons-download" aria-hidden="true"></span> Xuất CSV</button>';
@@ -1333,10 +1420,28 @@ function doPost(e) {
         if (!is_admin() || !$query->is_main_query() || $query->get('post_type') !== 'mme_form_submission') {
             return;
         }
+        $meta_query = $this->submission_meta_query();
+        if ($meta_query) {
+            $query->set('meta_query', $meta_query);
+        }
+    }
+
+    /** Điều kiện lọc theo form + trạng thái (dùng chung cho danh sách và xuất CSV). */
+    private function submission_meta_query(): array
+    {
+        $meta_query = array();
         $form_id = isset($_GET['mme_form_filter']) ? absint($_GET['mme_form_filter']) : 0;
         if ($form_id) {
-            $query->set('meta_query', array(array('key' => '_mme_submission_form_id', 'value' => $form_id)));
+            $meta_query[] = array('key' => '_mme_submission_form_id', 'value' => $form_id);
         }
+        $status = isset($_GET['mme_status_filter']) ? sanitize_key(wp_unslash($_GET['mme_status_filter'])) : '';
+        if (isset(MME_Form_Plugin::LEAD_STATUSES[$status])) {
+            // Lead gửi trước bản 0.10 chưa có meta trạng thái: coi là "Mới"
+            $meta_query[] = $status === 'new'
+                ? array('relation' => 'OR', array('key' => '_mme_lead_status', 'value' => 'new'), array('key' => '_mme_lead_status', 'compare' => 'NOT EXISTS'))
+                : array('key' => '_mme_lead_status', 'value' => $status);
+        }
+        return $meta_query;
     }
 
     /**
@@ -1361,8 +1466,9 @@ function doPost(e) {
             'no_found_rows' => true,
         );
         $form_id = isset($_GET['mme_form_filter']) ? absint($_GET['mme_form_filter']) : 0;
-        if ($form_id) {
-            $args['meta_query'] = array(array('key' => '_mme_submission_form_id', 'value' => $form_id));
+        $meta_query = $this->submission_meta_query();
+        if ($meta_query) {
+            $args['meta_query'] = $meta_query;
         }
         if (!empty($_GET['m'])) {
             $args['m'] = absint($_GET['m']);
@@ -1384,7 +1490,7 @@ function doPost(e) {
                     $form_labels[$fid] = array();
                     foreach ((array) get_post_meta($fid, '_mme_form_fields', true) as $field) {
                         if (!empty($field['name'])) {
-                            $form_labels[$fid][$field['name']] = $field['label'] ?? $field['name'];
+                            $form_labels[$fid][$field['name']] = MME_Form_Plugin::plain_label((string) ($field['label'] ?? $field['name']));
                         }
                     }
                 }
@@ -1394,7 +1500,7 @@ function doPost(e) {
                     }
                 }
                 $dispatch = (array) get_post_meta($id, '_mme_submission_dispatch', true);
-                $rows[] = array('id' => $id, 'payload' => $payload, 'status' => $dispatch['status'] ?? '');
+                $rows[] = array('id' => $id, 'payload' => $payload, 'status' => $dispatch['status'] ?? '', 'lead_status' => MME_Form_Plugin::LEAD_STATUSES[MME_Form_Plugin::lead_status($id)]);
             }
             if (count($ids) < $args['posts_per_page']) {
                 break;
@@ -1420,7 +1526,7 @@ function doPost(e) {
         $channels = array('mme_form' => 'Website', 'zalo_miniapp' => 'Zalo Mini App');
         $utm_keys = array('utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid');
         $header = array_merge(
-            array('Thời gian', 'Form', 'Kênh', 'Họ tên', 'Số điện thoại', 'Email'),
+            array('Thời gian', 'Form', 'Trạng thái', 'Kênh', 'Họ tên', 'Số điện thoại', 'Email'),
             array_values($field_labels),
             array('Trang gửi', 'Trang trước đó'),
             $utm_keys,
@@ -1442,6 +1548,7 @@ function doPost(e) {
             $line = array(
                 get_the_date('Y-m-d H:i:s', $row['id']),
                 $p['form']['title'] ?? '',
+                $row['lead_status'],
                 $channels[$p['channel'] ?? ''] ?? ($p['channel'] ?? ''),
                 $contact['name'] ?? '',
                 $contact['phone'] ?? '',
