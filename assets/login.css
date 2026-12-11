@@ -39,3 +39,11 @@
 .mme-login-divider::before, .mme-login-divider::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: 0.3; }
 .mme-login-greeting { margin: 0; }
 #loginform .mme-login-btn, .woocommerce-form-login .mme-login-btn { width: 100%; min-width: 0; margin-bottom: 16px; }
+.mme-login-busy { position: fixed; inset: 0; z-index: 2147483600; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, 0.55); }
+.mme-login-busy[hidden] { display: none; }
+.mme-login-busy-card { display: flex; align-items: center; gap: 14px; max-width: 360px; padding: 20px 24px; border-radius: 16px; background: #fff; color: #0f172a; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); font-weight: 600; }
+.mme-login-busy-card p { margin: 0; }
+.mme-login-spinner { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; border: 3px solid #dbe7ff; border-top-color: #0068ff; animation: mme-login-spin 0.8s linear infinite; }
+@keyframes mme-login-spin { to { transform: rotate(360deg); } }
+.mme-login-toast { position: fixed; left: 50%; top: 20px; z-index: 2147483600; transform: translate(-50%, -20px); opacity: 0; max-width: calc(100% - 32px); padding: 12px 20px; border-radius: 999px; background: #0f172a; color: #fff; font-weight: 600; font-size: 14px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25); transition: opacity 0.3s, transform 0.3s; }
+.mme-login-toast.is-in { opacity: 1; transform: translate(-50%, 0); }

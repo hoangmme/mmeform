@@ -48,6 +48,40 @@
     try { return window.sessionStorage.getItem(PERSIST + ":redirect") || ""; } catch (e) { return ""; }
   }
 
+  /** Màn chờ sau khi khách đã xác nhận trong Zalo: không để trang đứng im trong lúc đăng nhập và tải lại. */
+  function overlay(text) {
+    var el = document.querySelector(".mme-login-busy");
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "mme-login-busy";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      el.innerHTML = '<div class="mme-login-busy-card"><span class="mme-login-spinner" aria-hidden="true"></span><p></p></div>';
+      document.body.appendChild(el);
+    }
+    el.querySelector("p").textContent = text;
+    el.hidden = false;
+    return el;
+  }
+  function hideOverlay() {
+    var el = document.querySelector(".mme-login-busy");
+    if (el) el.hidden = true;
+  }
+
+  /** Sau khi tải lại trang: lời chào ngắn. */
+  function greet() {
+    var name = "";
+    try { name = window.sessionStorage.getItem(PERSIST + ":hello") || ""; window.sessionStorage.removeItem(PERSIST + ":hello"); } catch (e) {}
+    if (!name) return;
+    var t = document.createElement("div");
+    t.className = "mme-login-toast";
+    t.setAttribute("role", "status");
+    t.textContent = (cfg.i18n && cfg.i18n.hello ? cfg.i18n.hello : "Xin chào %s, bạn đã đăng nhập.").replace("%s", name);
+    document.body.appendChild(t);
+    requestAnimationFrame(function () { t.classList.add("is-in"); });
+    setTimeout(function () { t.classList.remove("is-in"); setTimeout(function () { t.remove(); }, 400); }, 4000);
+  }
+
   /** Mở popup xác minh rồi đăng nhập. Trả về Promise dữ liệu đăng nhập (đã chuyển trang nếu có redirect). */
   function start(opts) {
     opts = opts || {};
@@ -65,15 +99,22 @@
     }
     if (opts.resume) promptOpts.resume = opts.resume;
     return auth.prompt(promptOpts)
-      .then(function (r) { return exchange(r.token, redirect, !!opts.link); })
+      .then(function (r) {
+        overlay(cfg.i18n && cfg.i18n.verified ? cfg.i18n.verified : "Đã xác nhận qua Zalo, đang đăng nhập…");
+        return exchange(r.token, redirect, !!opts.link);
+      })
       .then(function (data) {
-        try { window.sessionStorage.removeItem(PERSIST + ":redirect"); } catch (e) {}
+        try {
+          window.sessionStorage.removeItem(PERSIST + ":redirect");
+          if (!opts.link && data.name) window.sessionStorage.setItem(PERSIST + ":hello", data.name);
+        } catch (e) {}
         if (opts.link) {
           if (data.moved_from && data.moved_from.length) window.alert("Đã chuyển liên kết Zalo từ tài khoản: " + data.moved_from.join(", "));
           window.location.reload();
         } else if (opts.navigate !== false) window.location.assign(data.redirect || redirect);
         return data;
       })
+      .catch(function (err) { hideOverlay(); throw err; })
       .finally(function () { busy = false; });
   }
 
@@ -107,8 +148,11 @@
       start({ resume: pending, redirect: recall() }).catch(function () {});
     }
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", resume);
-  else resume();
+  function ready() { resume(); greet(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready);
+  else ready();
+  // Quay lại trang bằng nút Back (bfcache): bỏ màn chờ còn sót.
+  window.addEventListener("pageshow", function (e) { if (e.persisted) hideOverlay(); });
 
   cfg.start = start;
   window.MMEFormLogin = cfg;

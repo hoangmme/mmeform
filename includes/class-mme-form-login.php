@@ -84,6 +84,7 @@ final class MME_Form_Login
         add_action('rest_api_init', array($this, 'register_routes'));
         add_shortcode('mme_login', array($this, 'shortcode'));
         add_action('wp_enqueue_scripts', array($this, 'register_assets'));
+        add_filter('wp_resource_hints', array($this, 'resource_hints'), 10, 2);
         add_action('login_enqueue_scripts', array($this, 'register_assets'));
         add_action('admin_enqueue_scripts', array($this, 'register_assets'));
 
@@ -127,11 +128,22 @@ final class MME_Form_Login
             'i18n' => array(
                 'error' => 'Đăng nhập chưa thành công, vui lòng thử lại.',
                 'working' => 'Đang đăng nhập…',
+                'verified' => 'Đã xác nhận qua Zalo, đang đăng nhập…',
+                'hello' => 'Xin chào %s, bạn đã đăng nhập.',
                 'promptTitle' => 'Đăng nhập / Đăng ký bằng Zalo',
                 'promptSubtitle' => 'Xác nhận một chạm trong Zalo, không cần mật khẩu hay mã OTP. Lần đầu xác nhận sẽ tự tạo tài khoản.',
             ),
         ));
         wp_register_style('mme-form-login', MME_FORM_URL . 'assets/login.css', array(), MME_FORM_VERSION);
+    }
+
+    /** Kết nối sẵn tới gateway MMeAuth để bấm nút là hiện mã QR ngay. */
+    public function resource_hints(array $urls, string $type): array
+    {
+        if ($type === 'preconnect' && self::is_enabled() && !is_user_logged_in()) {
+            $urls[] = array('href' => MME_Form_MMeAuth::gateway_url(MME_Form_Plugin::global_settings()), 'crossorigin');
+        }
+        return $urls;
     }
 
     /**
